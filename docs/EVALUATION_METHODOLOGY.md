@@ -2,6 +2,26 @@
 
 This document defines the quantitative evaluation methodology, stratification dimensions, operational operating points, and benchmark datasets used to assess the SafaiOS YOLO11s detection engine.
 
+## Glossary of Object Detection Metrics
+
+| Metric | Full name | How to read it |
+| --- | --- | --- |
+| IoU | Intersection over Union | Area shared by a predicted box and an annotated box divided by the area covered by either box. A score of 0 means no overlap, and 1 means the boxes coincide. |
+| Precision | Positive Predictive Value | Fraction of reported detections that match an annotated object of the correct class at the chosen IoU threshold. Extra boxes can count as false positives. |
+| Recall | Sensitivity (True Positive Rate) | Fraction of annotated objects matched by a detection of the correct class. Missed objects lower recall. |
+| F1 | F1 Score | Harmonic mean of precision and recall at a chosen operating point. A low value for either metric pulls F1 down. |
+| mAP@50 | Mean Average Precision at IoU 0.50 | For each class, summarize its precision-recall curve across detection confidence scores using IoU 0.50 for matching. Then average those class scores. |
+| mAP@50-95 | Mean Average Precision across IoU 0.50 to 0.95 | Average the class scores across ten matching thresholds in 0.05 steps. Higher thresholds demand closer box alignment. |
+
+At one confidence threshold, suppose the detector reports five boxes and
+correctly matches four of six annotated objects. Precision is 4/5 (80%),
+recall is 4/6 (about 67%), and F1 is about 73%. The mAP scores summarize
+the precision-recall curve across confidence thresholds.
+
+The IoU used to match a prediction to an annotation during evaluation is
+separate from the IoU setting used to suppress overlapping predictions.
+[Ultralytics metric definitions](https://docs.ultralytics.com/guides/yolo-performance-metrics)
+
 ---
 
 ## 1. Operating Metrics vs Summary Metrics
