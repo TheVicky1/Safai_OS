@@ -22,6 +22,16 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 
 [![SafaiOS Contributors](https://contrib.rocks/image?repo=TheVicky1/Safai_OS)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
+<!-- CONTRIBUTORS-LIST:START -->
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/TheVicky1"><img src="https://avatars.githubusercontent.com/u/224829651?v=4&s=128" width="64" alt="TheVicky1"/><br /><sub><b>@TheVicky1</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Isaias-Morais"><img src="https://avatars.githubusercontent.com/u/237669754?v=4&s=128" width="64" alt="Isaias-Morais"/><br /><sub><b>@Isaias-Morais</b></sub></a></td>
+    <td align="center"><a href="https://github.com/saryeljaramany"><img src="https://avatars.githubusercontent.com/u/83401988?v=4&s=128" width="64" alt="saryeljaramany"/><br /><sub><b>@saryeljaramany</b></sub></a></td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS-LIST:END -->
+
 👉 [**View full interactive contributor graph on GitHub**](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
 </div>
@@ -31,6 +41,9 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 ## 🌟 Community Contributors
 
 As community pull requests are accepted and merged into SafaiOS, contributors are permanently honored here in our Hall of Fame:
+
+### 🔌 API, Schemas & Backend
+- **Isaias Morais** ([@Isaias-Morais](https://github.com/Isaias-Morais)) ([#37](https://github.com/TheVicky1/Safai_OS/pull/37)) - *Implemented Pydantic v2 health check and system telemetry schemas (`ComponentStatus`, `HealthResponse`) in `src/schemas/health.py` with expanded unit tests and explicit `pydantic` dependency declarations*
 
 ### ⚙️ CI/CD, Infrastructure & Quality Engineering
 - **Sary Eljaramany** ([@saryeljaramany](https://github.com/saryeljaramany)) ([#19](https://github.com/TheVicky1/Safai_OS/pull/19)) - *Documented GitHub Actions concurrency group controls (`cancel-in-progress: true`) and Node.js 20.x matrix strategy in `docs/CI_PIPELINE.md`*

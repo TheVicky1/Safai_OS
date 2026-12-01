@@ -1,0 +1,81 @@
+name: Sync Contributors Hall of Fame
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-contributors:
+    name: Sync Active Contributors
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+
+      - name: Sync contributor roster in README.md and CONTRIBUTORS.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/sync-contributors.mjs
+
+      - name: Create or update contributor sync PR if changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ -z "$(git status --porcelain README.md CONTRIBUTORS.md)" ]; then
+            echo "Contributor list is already up to date."
+            exit 0
+          fi
+
+          BRANCH="chore/sync-contributors"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add README.md CONTRIBUTORS.md
+          git commit -m "docs(community): sync active contributors in README and CONTRIBUTORS"
+          git push --force origin "$BRANCH"
+
+          node -e '
+            const repo = process.env.GITHUB_REPOSITORY;
+            const token = process.env.GITHUB_TOKEN;
+            const headers = {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "User-Agent": "SafaiOS-Contributor-Sync"
+            };
+            (async () => {
+              const existing = await fetch(`https://api.github.com/repos/${repo}/pulls?state=open&head=${repo.split("/")[0]}:chore/sync-contributors`, { headers });
+              const prs = await existing.json();
+              if (Array.isArray(prs) && prs.length > 0) {
+                console.log("Updated existing PR #" + prs[0].number);
+                return;
+              }
+              const res = await fetch(`https://api.github.com/repos/${repo}/pulls`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                  title: "docs(community): sync active contributors in README and CONTRIBUTORS",
+                  head: "chore/sync-contributors",
+                  base: "main",
+                  body: "Automated update adding newly merged contributors to `README.md` and `CONTRIBUTORS.md`."
+                })
+              });
+              if (!res.ok) {
+                throw new Error(await res.text());
+              }
+              const pr = await res.json();
+              console.log("Opened PR #" + pr.number);
+            })();
+          '

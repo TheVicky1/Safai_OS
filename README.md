@@ -479,6 +479,16 @@ SafaiOS is built with care by an open-source community dedicated to autonomous m
 
 [![SafaiOS Contributors](https://contrib.rocks/image?repo=TheVicky1/Safai_OS)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
+<!-- CONTRIBUTORS-LIST:START -->
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/TheVicky1"><img src="https://avatars.githubusercontent.com/u/224829651?v=4&s=128" width="64" alt="TheVicky1"/><br /><sub><b>@TheVicky1</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Isaias-Morais"><img src="https://avatars.githubusercontent.com/u/237669754?v=4&s=128" width="64" alt="Isaias-Morais"/><br /><sub><b>@Isaias-Morais</b></sub></a></td>
+    <td align="center"><a href="https://github.com/saryeljaramany"><img src="https://avatars.githubusercontent.com/u/83401988?v=4&s=128" width="64" alt="saryeljaramany"/><br /><sub><b>@saryeljaramany</b></sub></a></td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS-LIST:END -->
+
 *A huge thank you to all open-source developers who contribute to SafaiOS!*
 
 👉 [**View all contributors on GitHub**](https://github.com/TheVicky1/Safai_OS/graphs/contributors) • [**Contributors Hall of Fame**](CONTRIBUTORS.md)
