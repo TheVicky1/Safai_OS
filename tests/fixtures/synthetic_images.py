@@ -40,7 +40,7 @@ _ITEMS = (
 
 def generate_synthetic_waste_scene(
     width: int = 640, height: int = 640, num_objects: int = 3, seed: int = 42
-) -> tuple[bytes, list[dict]]:
+) -> tuple[bytes, list[dict[str, object]]]:
     """Return RGB PNG bytes and normalized XYXY boxes with dataset labels."""
     if width < 1 or height < 1:
         raise ValueError("image dimensions must be positive")
@@ -50,7 +50,7 @@ def generate_synthetic_waste_scene(
     rng = Random(seed)
     image = Image.new("RGB", (width, height), color=(220, 220, 220))
     draw = ImageDraw.Draw(image)
-    boxes = []
+    boxes: list[dict[str, object]] = []
     for _ in range(num_objects):
         label, color, outline = rng.choice(_ITEMS)
         box_width = max(1, round(width * rng.uniform(0.08, 0.2)))

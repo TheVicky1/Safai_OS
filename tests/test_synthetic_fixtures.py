@@ -3,7 +3,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from fixtures.synthetic_images import generate_synthetic_waste_scene
+from tests.fixtures.synthetic_images import generate_synthetic_waste_scene
 
 
 def test_scene_decodes_and_contains_normalized_annotations():
@@ -15,7 +15,9 @@ def test_scene_decodes_and_contains_normalized_annotations():
         image.load()
         assert image.size == (96, 64)
         assert image.mode == "RGB"
-        assert len(image.getcolors(maxcolors=16)) > 1
+        colors = image.getcolors(maxcolors=16)
+        # Pillow returns None when the image contains more than maxcolors colors.
+        assert colors is None or len(colors) > 1
 
     assert len(boxes) == 4
     for annotation in boxes:
