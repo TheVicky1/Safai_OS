@@ -13,14 +13,11 @@ This document defines the quantitative evaluation methodology, stratification di
 | mAP@50 | Mean Average Precision at IoU 0.50 | For each class, summarize its precision-recall curve across detection confidence scores using IoU 0.50 for matching. Then average those class scores. |
 | mAP@50-95 | Mean Average Precision across IoU 0.50 to 0.95 | Average the class scores across ten matching thresholds in 0.05 steps. Higher thresholds demand closer box alignment. |
 
-At one confidence threshold, suppose the detector reports five boxes and
-correctly matches four of six annotated objects. Precision is 4/5 (80%),
-recall is 4/6 (about 67%), and F1 is about 73%. The mAP scores summarize
-the precision-recall curve across confidence thresholds.
+At one confidence threshold, suppose the detector reports five boxes and correctly matches four of six annotated objects. Precision is 4/5 (80%), recall is 4/6 (about 67%), and F1 is about 73%. The mAP scores summarize the precision-recall curve across confidence thresholds.
 
-The IoU used to match a prediction to an annotation during evaluation is
-separate from the IoU setting used to suppress overlapping predictions.
-[Ultralytics metric definitions](https://docs.ultralytics.com/guides/yolo-performance-metrics)
+The IoU used to match a prediction to an annotation during evaluation is separate from the IoU setting used to suppress overlapping predictions.
+
+For further reading, see the [Ultralytics metric definitions](https://docs.ultralytics.com/guides/yolo-performance-metrics).
 
 ---
 
