@@ -24,8 +24,10 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 <table>
   <tr>
     <td align="center"><a href="https://github.com/TheVicky1"><img src="https://avatars.githubusercontent.com/u/224829651?v=4&s=128" width="64" alt="TheVicky1"/><br /><sub><b>@TheVicky1</b></sub></a></td>
+    <td align="center"><a href="https://github.com/henrivalle"><img src="https://avatars.githubusercontent.com/u/23500676?v=4&s=128" width="64" alt="henrivalle"/><br /><sub><b>@henrivalle</b></sub></a></td>
     <td align="center"><a href="https://github.com/Isaias-Morais"><img src="https://avatars.githubusercontent.com/u/237669754?v=4&s=128" width="64" alt="Isaias-Morais"/><br /><sub><b>@Isaias-Morais</b></sub></a></td>
     <td align="center"><a href="https://github.com/saryeljaramany"><img src="https://avatars.githubusercontent.com/u/83401988?v=4&s=128" width="64" alt="saryeljaramany"/><br /><sub><b>@saryeljaramany</b></sub></a></td>
+    <td align="center"><a href="https://github.com/TariQMah"><img src="https://avatars.githubusercontent.com/u/21140774?v=4&s=128" width="64" alt="TariQMah"/><br /><sub><b>@TariQMah</b></sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS-LIST:END -->
