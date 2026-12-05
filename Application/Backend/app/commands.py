@@ -1,6 +1,5 @@
 """Server-authoritative SafaiOS incident command service."""
 
-from collections import Counter
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -391,19 +390,20 @@ class CommandService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="admin or viewer role required",
             )
-        incidents = self.repository.list_incidents()
-        counts = Counter(incident.lifecycle_status for incident in incidents)
+        counts = self.repository.count_incidents_by_status()
         return OperationalMetricsSummary(
-            total_incidents=len(incidents),
-            draft=counts["DRAFT"],
-            submitted=counts["SUBMITTED"],
-            admin_review=counts["ADMIN_REVIEW"],
-            assigned=counts["ASSIGNED"],
-            cleanup_in_progress=counts["CLEANUP_IN_PROGRESS"],
-            awaiting_citizen_verification=counts["AWAITING_CITIZEN_VERIFICATION"],
-            awaiting_admin_review=counts["AWAITING_ADMIN_REVIEW"],
-            resolution_required=counts["RESOLUTION_REQUIRED"],
-            closed=counts["CLOSED"],
+            total_incidents=sum(counts.values()),
+            draft=counts.get("DRAFT", 0),
+            submitted=counts.get("SUBMITTED", 0),
+            admin_review=counts.get("ADMIN_REVIEW", 0),
+            assigned=counts.get("ASSIGNED", 0),
+            cleanup_in_progress=counts.get("CLEANUP_IN_PROGRESS", 0),
+            awaiting_citizen_verification=counts.get(
+                "AWAITING_CITIZEN_VERIFICATION", 0
+            ),
+            awaiting_admin_review=counts.get("AWAITING_ADMIN_REVIEW", 0),
+            resolution_required=counts.get("RESOLUTION_REQUIRED", 0),
+            closed=counts.get("CLOSED", 0),
         )
 
     def _close_with_reward(
