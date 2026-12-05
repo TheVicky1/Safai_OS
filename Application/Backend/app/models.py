@@ -177,3 +177,16 @@ class DuplicateAssessmentRecord(StrictModel):
     assessment_version: str = "geo-v1"
     assessment_evidence: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class OperationalMetricsSummary(StrictModel):
+    total_incidents: int = Field(default=0, ge=0)
+    draft: int = Field(default=0, ge=0)
+    submitted: int = Field(default=0, ge=0)
+    admin_review: int = Field(default=0, ge=0)
+    assigned: int = Field(default=0, ge=0)
+    cleanup_in_progress: int = Field(default=0, ge=0)
+    awaiting_citizen_verification: int = Field(default=0, ge=0)
+    awaiting_admin_review: int = Field(default=0, ge=0)
+    resolution_required: int = Field(default=0, ge=0)
+    closed: int = Field(default=0, ge=0)

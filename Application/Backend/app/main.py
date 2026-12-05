@@ -40,6 +40,7 @@ from .models import (
     AssignmentCreate,
     DraftCreate,
     EvidenceCreate,
+    OperationalMetricsSummary,
     SignedUploadRequest,
     SignedUrlRequest,
     VerificationCreate,
@@ -327,6 +328,13 @@ def create_app(
         command: Annotated[CommandService, Depends(service)],
     ):
         return command.audits(actor)
+
+    @app.get("/metrics/summary", response_model=OperationalMetricsSummary)
+    async def metrics_summary(
+        actor: Annotated[Actor, Depends(current_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ) -> OperationalMetricsSummary:
+        return command.get_operational_summary(actor)
 
     @app.post("/media/signed-upload")
     async def signed_upload(

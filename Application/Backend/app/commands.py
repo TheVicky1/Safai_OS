@@ -1,5 +1,6 @@
 """Server-authoritative SafaiOS incident command service."""
 
+from collections import Counter
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from .models import (
     DetectionResponse,
     EvidenceRecord,
     IncidentRecord,
+    OperationalMetricsSummary,
     VerificationRecord,
 )
 from .repository import Repository
@@ -382,6 +384,27 @@ class CommandService:
                 detail="admin or viewer role required",
             )
         return self.repository.list_audits()
+
+    def get_operational_summary(self, actor: Actor) -> OperationalMetricsSummary:
+        if not (actor.is_admin or actor.is_viewer_only):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="admin or viewer role required",
+            )
+        incidents = self.repository.list_incidents()
+        counts = Counter(incident.lifecycle_status for incident in incidents)
+        return OperationalMetricsSummary(
+            total_incidents=len(incidents),
+            draft=counts["DRAFT"],
+            submitted=counts["SUBMITTED"],
+            admin_review=counts["ADMIN_REVIEW"],
+            assigned=counts["ASSIGNED"],
+            cleanup_in_progress=counts["CLEANUP_IN_PROGRESS"],
+            awaiting_citizen_verification=counts["AWAITING_CITIZEN_VERIFICATION"],
+            awaiting_admin_review=counts["AWAITING_ADMIN_REVIEW"],
+            resolution_required=counts["RESOLUTION_REQUIRED"],
+            closed=counts["CLOSED"],
+        )
 
     def _close_with_reward(
         self, actor: Actor, incident: IncidentRecord, key: str | None

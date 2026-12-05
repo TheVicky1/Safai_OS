@@ -1,7 +1,10 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
+
+from Application.Backend.app.models import Actor, IncidentRecord
+from Application.Backend.app.repository import InMemoryRepository
 
 from .conftest import IDS, auth
 
@@ -146,3 +149,75 @@ async def test_self_verification_admin_branch_and_media(client: httpx.AsyncClien
         },
     )
     assert signed.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_metrics_summary_rbac_and_counts(
+    client: httpx.AsyncClient,
+    repository: InMemoryRepository,
+    actors: dict[str, Actor],
+) -> None:
+    actors["superadmin"] = Actor(actor_id=uuid4(), roles={"SUPERADMIN"})
+
+    empty = await client.get("/metrics/summary", headers=auth("viewer"))
+    assert empty.status_code == 200
+    assert empty.json() == {
+        "total_incidents": 0,
+        "draft": 0,
+        "submitted": 0,
+        "admin_review": 0,
+        "assigned": 0,
+        "cleanup_in_progress": 0,
+        "awaiting_citizen_verification": 0,
+        "awaiting_admin_review": 0,
+        "resolution_required": 0,
+        "closed": 0,
+    }
+
+    statuses = [
+        "DRAFT",
+        "DRAFT",
+        "SUBMITTED",
+        "ADMIN_REVIEW",
+        "ASSIGNED",
+        "CLEANUP_IN_PROGRESS",
+        "AWAITING_CITIZEN_VERIFICATION",
+        "AWAITING_ADMIN_REVIEW",
+        "RESOLUTION_REQUIRED",
+        "CLOSED",
+        "CLOSED",
+    ]
+    for status_name in statuses:
+        repository.save_incident(
+            IncidentRecord(
+                reporter_id=IDS["citizen"],
+                title=f"Incident {status_name}",
+                description="Seeded incident",
+                lifecycle_status=status_name,
+            )
+        )
+
+    expected = {
+        "total_incidents": 11,
+        "draft": 2,
+        "submitted": 1,
+        "admin_review": 1,
+        "assigned": 1,
+        "cleanup_in_progress": 1,
+        "awaiting_citizen_verification": 1,
+        "awaiting_admin_review": 1,
+        "resolution_required": 1,
+        "closed": 2,
+    }
+
+    for token in ("viewer", "admin", "superadmin"):
+        response = await client.get("/metrics/summary", headers=auth(token))
+        assert response.status_code == 200
+        assert response.json() == expected
+
+    for token in ("citizen", "driver", "reporter_driver"):
+        response = await client.get("/metrics/summary", headers=auth(token))
+        assert response.status_code == 403
+
+    unauthenticated = await client.get("/metrics/summary")
+    assert unauthenticated.status_code == 401
