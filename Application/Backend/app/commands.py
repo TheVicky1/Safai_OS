@@ -14,6 +14,7 @@ from .models import (
     DetectionResponse,
     EvidenceRecord,
     IncidentRecord,
+    OperationalMetricsSummary,
     VerificationRecord,
 )
 from .repository import Repository
@@ -382,6 +383,28 @@ class CommandService:
                 detail="admin or viewer role required",
             )
         return self.repository.list_audits()
+
+    def get_operational_summary(self, actor: Actor) -> OperationalMetricsSummary:
+        if not (actor.is_admin or actor.is_viewer_only):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="admin or viewer role required",
+            )
+        counts = self.repository.count_incidents_by_status()
+        return OperationalMetricsSummary(
+            total_incidents=sum(counts.values()),
+            draft=counts.get("DRAFT", 0),
+            submitted=counts.get("SUBMITTED", 0),
+            admin_review=counts.get("ADMIN_REVIEW", 0),
+            assigned=counts.get("ASSIGNED", 0),
+            cleanup_in_progress=counts.get("CLEANUP_IN_PROGRESS", 0),
+            awaiting_citizen_verification=counts.get(
+                "AWAITING_CITIZEN_VERIFICATION", 0
+            ),
+            awaiting_admin_review=counts.get("AWAITING_ADMIN_REVIEW", 0),
+            resolution_required=counts.get("RESOLUTION_REQUIRED", 0),
+            closed=counts.get("CLOSED", 0),
+        )
 
     def _close_with_reward(
         self, actor: Actor, incident: IncidentRecord, key: str | None

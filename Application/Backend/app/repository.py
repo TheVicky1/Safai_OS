@@ -1,6 +1,6 @@
 """Repository interfaces and a deterministic in-memory implementation for tests."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID, uuid4
@@ -31,6 +31,7 @@ class Repository(Protocol):
     def save_incident(self, incident: IncidentRecord) -> None: ...
     def save_analysis(self, incident_id: UUID, analysis: DetectionResponse) -> None: ...
     def list_incidents(self) -> list[IncidentRecord]: ...
+    def count_incidents_by_status(self) -> dict[str, int]: ...
     def save_duplicate_assessment(self, assessment: DuplicateAssessmentRecord) -> None: ...
     def list_duplicate_assessments(self) -> list[DuplicateAssessmentRecord]: ...
     def get_active_assignment(self, incident_id: UUID) -> AssignmentRecord | None: ...
@@ -83,6 +84,11 @@ class InMemoryRepository:
     def list_incidents(self) -> list[IncidentRecord]:
         return sorted(
             self.incidents.values(), key=lambda item: item.created_at, reverse=True
+        )
+
+    def count_incidents_by_status(self) -> dict[str, int]:
+        return dict(
+            Counter(incident.lifecycle_status for incident in self.incidents.values())
         )
 
     def save_duplicate_assessment(self, assessment: DuplicateAssessmentRecord) -> None:
@@ -297,13 +303,36 @@ class SupabaseRepository:
             },
         )
 
+    def _fetch_all_incidents(self, select: str, order: str) -> list[dict[str, object]]:
+        rows: list[dict[str, object]] = []
+        offset = 0
+        page_size = 1000
+        while True:
+            page = self._request(
+                "GET",
+                "incidents",
+                params={
+                    "select": select,
+                    "order": order,
+                    "limit": str(page_size),
+                    "offset": str(offset),
+                },
+            )
+            if not page:
+                break
+            rows.extend(page)
+            offset += len(page)
+        return rows
+
     def list_incidents(self) -> list[IncidentRecord]:
         return [
             self._incident(row)
-            for row in self._request(
-                "GET", "incidents", params={"select": "*", "order": "created_at.desc"}
-            )
+            for row in self._fetch_all_incidents("*", "created_at.desc,id.asc")
         ]
+
+    def count_incidents_by_status(self) -> dict[str, int]:
+        rows = self._fetch_all_incidents("lifecycle_status", "id.asc")
+        return dict(Counter(str(row["lifecycle_status"]) for row in rows))
 
     def save_duplicate_assessment(self, assessment: DuplicateAssessmentRecord) -> None:
         self._request(

@@ -1,7 +1,12 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
+
+from Application.Backend.app.commands import CommandService
+from Application.Backend.app.config import Settings
+from Application.Backend.app.models import Actor, IncidentRecord
+from Application.Backend.app.repository import InMemoryRepository, SupabaseRepository
 
 from .conftest import IDS, auth
 
@@ -146,3 +151,138 @@ async def test_self_verification_admin_branch_and_media(client: httpx.AsyncClien
         },
     )
     assert signed.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_metrics_summary_rbac_and_counts(
+    client: httpx.AsyncClient,
+    repository: InMemoryRepository,
+    actors: dict[str, Actor],
+) -> None:
+    actors["superadmin"] = Actor(actor_id=uuid4(), roles={"SUPERADMIN"})
+
+    empty = await client.get("/metrics/summary", headers=auth("viewer"))
+    assert empty.status_code == 200
+    assert empty.json() == {
+        "total_incidents": 0,
+        "draft": 0,
+        "submitted": 0,
+        "admin_review": 0,
+        "assigned": 0,
+        "cleanup_in_progress": 0,
+        "awaiting_citizen_verification": 0,
+        "awaiting_admin_review": 0,
+        "resolution_required": 0,
+        "closed": 0,
+    }
+
+    statuses = [
+        "DRAFT",
+        "DRAFT",
+        "SUBMITTED",
+        "ADMIN_REVIEW",
+        "ASSIGNED",
+        "CLEANUP_IN_PROGRESS",
+        "AWAITING_CITIZEN_VERIFICATION",
+        "AWAITING_ADMIN_REVIEW",
+        "RESOLUTION_REQUIRED",
+        "CLOSED",
+        "CLOSED",
+    ]
+    for status_name in statuses:
+        repository.save_incident(
+            IncidentRecord(
+                reporter_id=IDS["citizen"],
+                title=f"Incident {status_name}",
+                description="Seeded incident",
+                lifecycle_status=status_name,
+            )
+        )
+
+    expected = {
+        "total_incidents": 11,
+        "draft": 2,
+        "submitted": 1,
+        "admin_review": 1,
+        "assigned": 1,
+        "cleanup_in_progress": 1,
+        "awaiting_citizen_verification": 1,
+        "awaiting_admin_review": 1,
+        "resolution_required": 1,
+        "closed": 2,
+    }
+
+    for token in ("viewer", "admin", "superadmin"):
+        response = await client.get("/metrics/summary", headers=auth(token))
+        assert response.status_code == 200
+        assert response.json() == expected
+
+    for token in ("citizen", "driver", "reporter_driver"):
+        response = await client.get("/metrics/summary", headers=auth(token))
+        assert response.status_code == 403
+
+    unauthenticated = await client.get("/metrics/summary")
+    assert unauthenticated.status_code == 401
+
+
+def test_supabase_metrics_summary_and_list_paginate_past_row_cap() -> None:
+    status_distribution = (
+        ["DRAFT"] * 500
+        + ["ADMIN_REVIEW"] * 300
+        + ["AWAITING_CITIZEN_VERIFICATION"] * 250
+        + ["CLOSED"] * 200
+    )
+    stored_rows = [
+        {
+            "id": str(uuid4()),
+            "reporter_id": str(IDS["citizen"]),
+            "title": f"Incident {index}",
+            "description": "Seeded row",
+            "latitude": None,
+            "longitude": None,
+            "lifecycle_status": status_name,
+            "created_at": "2026-01-01T00:00:00",
+            "updated_at": "2026-01-01T00:00:00",
+            "submitted_at": None,
+            "citizen_verification_due_at": None,
+            "closed_at": None,
+        }
+        for index, status_name in enumerate(status_distribution)
+    ]
+    select_queries: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/rest/v1/incidents"
+        select_value = request.url.params.get("select", "*")
+        select_queries.append(select_value)
+        offset = int(request.url.params.get("offset", "0"))
+        limit = int(request.url.params.get("limit", "1000"))
+        page = stored_rows[offset : offset + min(limit, 1000)]
+        if select_value != "*":
+            columns = {col.strip() for col in select_value.split(",")}
+            page = [{k: row[k] for k in columns if k in row} for row in page]
+        return httpx.Response(200, json=page)
+
+    settings = Settings(
+        supabase_url="https://example.supabase.co",
+        supabase_service_role_key="service-role-secret",
+    )
+    repo = SupabaseRepository(settings)
+    repo.client = httpx.Client(transport=httpx.MockTransport(handler))
+    try:
+        summary = CommandService(repo, settings).get_operational_summary(
+            Actor(actor_id=IDS["admin"], roles={"ADMIN"})
+        )
+        assert summary.total_incidents == 1250
+        assert summary.draft == 500
+        assert summary.admin_review == 300
+        assert summary.awaiting_citizen_verification == 250
+        assert summary.closed == 200
+        assert summary.submitted == 0
+        assert select_queries
+        assert all(select == "lifecycle_status" for select in select_queries)
+
+        incidents = repo.list_incidents()
+        assert len(incidents) == 1250
+    finally:
+        repo.client.close()
