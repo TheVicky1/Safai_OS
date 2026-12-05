@@ -1,6 +1,37 @@
 """Latency and throughput profiling timer using Python standard library."""
-from typing import List, Dict, Any
+from typing import List, Dict
 import math
+
+
+def _percentile(sorted_samples: List[float], quantile: float) -> float:
+    n = len(sorted_samples)
+    idx = min(n - 1, int(math.ceil(quantile * n)) - 1)
+    return float(sorted_samples[max(0, idx)])
+
+
+def summarize_latencies_ms(samples: List[float]) -> Dict[str, float]:
+    """Summarize latency samples (in milliseconds) into key distribution metrics."""
+    if not samples:
+        raise ValueError("Latency samples list must not be empty.")
+
+    sorted_m = sorted(float(x) for x in samples)
+    n = len(sorted_m)
+    mean_ms = sum(sorted_m) / n
+    p50_ms = (
+        sorted_m[n // 2]
+        if n % 2 != 0
+        else (sorted_m[n // 2 - 1] + sorted_m[n // 2]) / 2.0
+    )
+
+    return {
+        "min": sorted_m[0],
+        "mean": mean_ms,
+        "p50": p50_ms,
+        "p95": _percentile(sorted_m, 0.95),
+        "p99": _percentile(sorted_m, 0.99),
+        "max": sorted_m[-1],
+    }
+
 
 class LatencyProfiler:
     def __init__(self):
@@ -11,21 +42,22 @@ class LatencyProfiler:
 
     def stats(self) -> Dict[str, float]:
         if not self.measurements:
-            return {"count": 0, "mean_ms": 0.0, "median_ms": 0.0, "p95_ms": 0.0, "p99_ms": 0.0, "fps": 0.0}
+            return {
+                "count": 0,
+                "mean_ms": 0.0,
+                "median_ms": 0.0,
+                "p95_ms": 0.0,
+                "p99_ms": 0.0,
+                "fps": 0.0,
+            }
 
-        sorted_m = sorted(self.measurements)
-        n = len(sorted_m)
-        mean_ms = sum(sorted_m) / n
-        median_ms = sorted_m[n // 2] if n % 2 != 0 else (sorted_m[n // 2 - 1] + sorted_m[n // 2]) / 2.0
-
-        p95_idx = min(n - 1, int(math.ceil(0.95 * n)) - 1)
-        p99_idx = min(n - 1, int(math.ceil(0.99 * n)) - 1)
-
+        summary = summarize_latencies_ms(self.measurements)
+        mean_ms = summary["mean"]
         return {
-            "count": n,
+            "count": len(self.measurements),
             "mean_ms": mean_ms,
-            "median_ms": median_ms,
-            "p95_ms": sorted_m[max(0, p95_idx)],
-            "p99_ms": sorted_m[max(0, p99_idx)],
-            "fps": 1000.0 / mean_ms if mean_ms > 0 else 0.0
+            "median_ms": summary["p50"],
+            "p95_ms": summary["p95"],
+            "p99_ms": summary["p99"],
+            "fps": 1000.0 / mean_ms if mean_ms > 0 else 0.0,
         }
