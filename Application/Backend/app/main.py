@@ -1,6 +1,7 @@
 """FastAPI entry point for trusted SafaiOS backend commands."""
 
 import asyncio
+from datetime import datetime, timezone
 import time
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -19,6 +20,8 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.schemas.health import ComponentStatus, HealthResponse
 
@@ -51,6 +54,33 @@ from .repository import (
 )
 from .rate_limit import RateLimiter
 from .workers.verification_expiry import VerificationExpiryWorker
+
+SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+)
+
+
+class SecurityHeadersMiddleware:
+    """Attach standard defensive HTTP security headers to all responses."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_security_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for name, value in SECURITY_HEADERS:
+                    headers.setdefault(name, value)
+            await send(message)
+
+        await self.app(scope, receive, send_with_security_headers)
 
 
 def create_app(
@@ -122,6 +152,7 @@ def create_app(
         window_seconds=runtime.rate_limit_window_seconds,
     )
     app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
@@ -141,6 +172,7 @@ def create_app(
                 "detail": "internal server error",
                 "error": {"code": "internal_error", "message": "internal server error"}
             },
+            headers=dict(SECURITY_HEADERS),
         )
 
     def service(request: Request) -> CommandService:
@@ -156,6 +188,7 @@ def create_app(
             status="healthy" if configured else "degraded",
             version=request.app.state.settings.app_version,
             uptime_seconds=time.monotonic() - request.app.state.started,
+            timestamp=datetime.now(timezone.utc),
             model_loaded=request.app.state.inference.loaded,
             database=ComponentStatus(
                 status="healthy" if configured else "degraded",

@@ -49,6 +49,22 @@ async def test_health_auth_me_cors_and_error_shape(client: httpx.AsyncClient) ->
 
 
 @pytest.mark.anyio
+async def test_security_response_headers(client: httpx.AsyncClient) -> None:
+    expected = {
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+    }
+    health = await client.get("/health")
+    assert health.status_code == 200
+    incidents = await client.get("/incidents", headers=auth("citizen"))
+    assert incidents.status_code == 200
+    for response in (health, incidents):
+        for header, value in expected.items():
+            assert response.headers.get(header) == value
+
+
+@pytest.mark.anyio
 async def test_isolation_lifecycle_and_one_reward(client: httpx.AsyncClient) -> None:
     incident_id = await create_draft(client)
     assert (
