@@ -9,6 +9,7 @@ import {
   DEMO_DRIVER_ID,
   INITIAL_DEMO_INCIDENTS,
 } from '../demoData';
+import { formatRelativeTime } from '../index';
 
 describe('Shared SafaiOS contracts', () => {
   it('formats all five fixed YOLO11s waste classes', () => {
@@ -39,5 +40,39 @@ describe('Shared SafaiOS contracts', () => {
       label: 'Resolution Required',
       tone: 'danger',
     });
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2026-04-07T12:00:00.000Z');
+
+  it('formats timestamps under one minute as just now', () => {
+    expect(formatRelativeTime('2026-04-07T12:00:00.000Z', now)).toBe('just now');
+    expect(formatRelativeTime('2026-04-07T11:59:01.000Z', now)).toBe('just now');
+  });
+
+  it('formats exact minute, hour, and day boundaries', () => {
+    expect(formatRelativeTime('2026-04-07T11:59:00.000Z', now)).toBe('1m ago');
+    expect(formatRelativeTime('2026-04-07T11:55:00.000Z', now)).toBe('5m ago');
+    expect(formatRelativeTime('2026-04-07T11:00:01.000Z', now)).toBe('59m ago');
+    expect(formatRelativeTime('2026-04-07T11:00:00.000Z', now)).toBe('1h ago');
+    expect(formatRelativeTime('2026-04-07T10:00:00.000Z', now)).toBe('2h ago');
+    expect(formatRelativeTime('2026-04-06T12:00:01.000Z', now)).toBe('23h ago');
+    expect(formatRelativeTime('2026-04-06T12:00:00.000Z', now)).toBe('1d ago');
+    expect(formatRelativeTime('2026-04-04T12:00:00.000Z', now)).toBe('3d ago');
+  });
+
+  it('handles future timestamps without NaN', () => {
+    expect(formatRelativeTime('2026-04-07T12:00:30.000Z', now)).toBe('just now');
+    expect(formatRelativeTime('2026-04-07T12:05:00.000Z', now)).toBe('in 5m');
+    expect(formatRelativeTime('2026-04-07T14:00:00.000Z', now)).toBe('in 2h');
+    expect(formatRelativeTime('2026-04-10T12:00:00.000Z', now)).toBe('in 3d');
+  });
+
+  it('falls back safely on empty or invalid timestamps', () => {
+    expect(formatRelativeTime('', now)).toBe('Unknown time');
+    expect(formatRelativeTime('   ', now)).toBe('Unknown time');
+    expect(formatRelativeTime('not-a-date', now)).toBe('Unknown time');
+    expect(formatRelativeTime('2026-04-07T12:00:00.000Z', new Date('invalid'))).toBe('Unknown time');
   });
 });
