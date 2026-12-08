@@ -34,6 +34,17 @@ function isScannableFile(filePath) {
   return EXTENSIONS.has(path.extname(name)) && !LOCKFILES.has(name);
 }
 
+function isInsideIgnoredDirectory(resolvedPath) {
+  // Compare against the working directory so an unrelated parent such as
+  // C:\\data\\tools does not hide the whole tree; '..' segments are dropped
+  // because they belong to a path outside the scanned tree.
+  return path
+    .relative(process.cwd(), resolvedPath)
+    .split(path.sep)
+    .filter((segment) => segment.length > 0 && segment !== '..')
+    .some((segment) => IGNORED_DIRS.has(segment.toLowerCase()));
+}
+
 function walk(directory) {
   const files = [];
   const pending = [directory];
@@ -67,10 +78,10 @@ function collectFiles(targetPath) {
 
   const target = fs.lstatSync(resolvedPath);
   if (target.isSymbolicLink()) return [];
-  if (target.isDirectory()) {
-    if (IGNORED_DIRS.has(path.basename(resolvedPath).toLowerCase())) return [];
-    return walk(resolvedPath);
-  }
+  // An explicit target that lives inside an excluded directory would
+  // otherwise bypass the exclusions applied during a directory walk.
+  if (isInsideIgnoredDirectory(resolvedPath)) return [];
+  if (target.isDirectory()) return walk(resolvedPath);
 
   return target.isFile() && isScannableFile(resolvedPath) ? [resolvedPath] : [];
 }
