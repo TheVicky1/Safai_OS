@@ -36,12 +36,21 @@ function isScannableFile(filePath) {
 
 function isInsideIgnoredDirectory(resolvedPath) {
   // Compare against the working directory so an unrelated parent such as
-  // C:\\data\\tools does not hide the whole tree; '..' segments are dropped
-  // because they belong to a path outside the scanned tree.
-  return path
-    .relative(process.cwd(), resolvedPath)
+  // C:/data/tools does not hide the whole tree. A path outside the working
+  // directory has no excluded segments of its own, so exclusions must not
+  // apply to it: dropping the '..' segments would otherwise let an ancestor
+  // that happens to be named data/ (or dist/) hide the target silently.
+  const relativePath = path.relative(process.cwd(), resolvedPath);
+  if (
+    relativePath === '' ||
+    path.isAbsolute(relativePath) ||
+    relativePath === '..' ||
+    relativePath.startsWith(`..${path.sep}`)
+  ) {
+    return false;
+  }
+  return relativePath
     .split(path.sep)
-    .filter((segment) => segment.length > 0 && segment !== '..')
     .some((segment) => IGNORED_DIRS.has(segment.toLowerCase()));
 }
 
