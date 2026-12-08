@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, SafaiApiClient } from '../apiClient';
 import {
   canCitizenVerify,
   formatWasteClass,
@@ -40,6 +41,161 @@ describe('Shared SafaiOS contracts', () => {
       label: 'Resolution Required',
       tone: 'danger',
     });
+  });
+});
+
+describe('SafaiApiClient timeout and structured ApiError handling', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('parses FastAPI JSON detail and x-request-id into ApiError', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ detail: 'Incident not found' }), {
+        status: 404,
+        statusText: 'Not Found',
+        headers: { 'content-type': 'application/json', 'x-request-id': 'req-404-abc' },
+      })
+    );
+
+    const client = new SafaiApiClient({ baseUrl: 'https://api.safaios.test', getToken: () => null });
+    await expect(client.getIncident('missing-id')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      detail: 'Incident not found',
+      message: 'Incident not found',
+      requestId: 'req-404-abc',
+    });
+  });
+
+  it('formats FastAPI validation error arrays into a readable ApiError detail', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: [{ loc: ['body', 'latitude'], msg: 'Input should be a valid number' }],
+          request_id: 'req-422-xyz',
+        }),
+        { status: 422, statusText: 'Unprocessable Entity' }
+      )
+    );
+
+    const client = new SafaiApiClient({ baseUrl: 'https://api.safaios.test', getToken: () => 'tok' });
+    await expect(client.getHealth()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 422,
+      detail: 'body.latitude: Input should be a valid number',
+      requestId: 'req-422-xyz',
+    });
+  });
+
+  it('falls back to statusText when error body is non-JSON', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<html>Bad Gateway</html>', {
+        status: 502,
+        statusText: 'Bad Gateway',
+        headers: { 'content-type': 'text/html' },
+      })
+    );
+
+    const client = new SafaiApiClient({ baseUrl: 'https://api.safaios.test', getToken: () => null });
+    await expect(client.getHealth()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 502,
+      detail: 'Bad Gateway',
+    });
+  });
+
+  it('aborts hung requests on timeout and clears timer in finally', async () => {
+    vi.useFakeTimers();
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    let observedSignal: AbortSignal | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      observedSignal = init?.signal ?? undefined;
+      return new Promise((_resolve, reject) => {
+        observedSignal?.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        });
+      });
+    });
+
+    const client = new SafaiApiClient({
+      baseUrl: 'https://api.safaios.test',
+      getToken: () => null,
+      timeoutMs: 250,
+    });
+
+    const pending = client.getHealth();
+    const assertion = expect(pending).rejects.toThrow(ApiError);
+    await vi.advanceTimersByTimeAsync(250);
+    await assertion;
+
+    expect(observedSignal?.aborted).toBe(true);
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+  });
+
+  it('preserves caller cancellation that happens before the timeout fires', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('Caller aborted', 'AbortError'));
+        });
+      });
+    });
+
+    const client = new SafaiApiClient({
+      baseUrl: 'https://api.safaios.test',
+      getToken: () => null,
+      timeoutMs: 500,
+    });
+    const caller = new AbortController();
+    const pending = client.getHealth({ signal: caller.signal });
+    const assertion = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    caller.abort();
+    await vi.advanceTimersByTimeAsync(600);
+    await assertion;
+  });
+
+  it('keeps timeout active while reading response JSON and supports per-request timeout overrides', async () => {
+    vi.useFakeTimers();
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    let observedSignal: AbortSignal | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      observedSignal = init?.signal ?? undefined;
+      return Promise.resolve({
+        ok: false,
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: new Headers(),
+        json: () =>
+          new Promise((_resolve, reject) => {
+            observedSignal?.addEventListener('abort', () => {
+              reject(new DOMException('Body read aborted', 'AbortError'));
+            });
+          }),
+      } as unknown as Response);
+    });
+
+    const client = new SafaiApiClient({
+      baseUrl: 'https://api.safaios.test',
+      getToken: () => null,
+      timeoutMs: 15_000,
+    });
+
+    const pending = client.getHealth({ timeoutMs: 120 });
+    const assertion = expect(pending).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 408,
+      detail: 'Request timed out after 120ms',
+    });
+    await vi.advanceTimersByTimeAsync(120);
+    await assertion;
+
+    expect(observedSignal?.aborted).toBe(true);
+    expect(clearTimeoutSpy).toHaveBeenCalled();
   });
 });
 
