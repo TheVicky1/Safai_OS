@@ -10,6 +10,7 @@ from pathlib import Path
 
 IMAGE_SUFFIXES = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 DEFAULT_WEIGHTS = "models/checkpoints/safaios_baseline/weights/best.pt"
+DEFAULT_BATCH_SIZE = 16
 EXPORT_FIELDS = ["image_path", "class_id", "class_name", "confidence", "bbox_xyxy"]
 
 
@@ -21,15 +22,25 @@ def collect_images(source_path):
     if source.is_file():
         if source.suffix.lower() not in IMAGE_SUFFIXES:
             raise ValueError(f"Unsupported image file: {source}")
-        return [source]
+        return [source.resolve()]
 
     images = sorted(
-        (path for path in source.iterdir() if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES),
+        (
+            path.resolve()
+            for path in source.iterdir()
+            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES
+        ),
         key=lambda path: path.name.lower(),
     )
     if not images:
         raise ValueError(f"No supported images found in: {source}")
     return images
+
+
+def _chunk_items(items, batch_size):
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {batch_size}")
+    return [items[i : i + batch_size] for i in range(0, len(items), batch_size)]
 
 
 def _as_list(value):
@@ -107,6 +118,7 @@ def run_prediction(
     json_out=None,
     csv_out=None,
     model_loader=None,
+    batch_size=DEFAULT_BATCH_SIZE,
 ):
     print("=== SafaiOS Waste Predictor ===")
     print(f"Loading weights: {weights_path}")
@@ -114,14 +126,20 @@ def run_prediction(
 
     images = collect_images(source_path)
     model = _load_model(weights_path, model_loader)
-    results = model.predict(
-        source=[str(image) for image in images],
-        conf=conf,
-        save=True,
-        project="reports",
-        name="predictions",
-    )
-    records = extract_detection_records(results)
+    batches = _chunk_items(images, batch_size)
+
+    all_results = []
+    for batch in batches:
+        batch_results = model.predict(
+            source=[str(image) for image in batch],
+            conf=conf,
+            save=True,
+            project="reports",
+            name="predictions",
+        )
+        all_results.extend(batch_results)
+
+    records = extract_detection_records(all_results)
 
     if json_out is not None:
         json_path = Path(json_out)
@@ -142,7 +160,7 @@ def run_prediction(
                 writer.writerow(row)
 
     print("Prediction complete. Results saved in reports/predictions")
-    return results
+    return all_results
 
 
 if __name__ == "__main__":
@@ -150,8 +168,16 @@ if __name__ == "__main__":
     parser.add_argument("--source", required=True, help="Path to image or directory")
     parser.add_argument("--weights", default=DEFAULT_WEIGHTS)
     parser.add_argument("--conf", type=float, default=0.25)
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--json-out", help="Optional path for JSON detections")
     parser.add_argument("--csv-out", help="Optional path for CSV detections")
     args = parser.parse_args()
 
-    run_prediction(args.source, args.weights, args.conf, args.json_out, args.csv_out)
+    run_prediction(
+        args.source,
+        args.weights,
+        args.conf,
+        args.json_out,
+        args.csv_out,
+        batch_size=args.batch_size,
+    )

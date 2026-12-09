@@ -1,5 +1,6 @@
 import csv
 import json
+from pathlib import Path
 
 import pytest
 
@@ -23,10 +24,10 @@ class FakeResult:
 class FakeYOLO:
     def __init__(self, weights_path):
         self.weights_path = weights_path
-        self.last_kwargs = None
+        self.predict_calls = []
 
     def predict(self, **kwargs):
-        self.last_kwargs = kwargs
+        self.predict_calls.append(kwargs)
         sources = kwargs["source"]
         if isinstance(sources, str):
             sources = [sources]
@@ -108,3 +109,53 @@ def test_run_prediction_batch_json_and_csv_export(tmp_path):
         rows = list(csv.DictReader(output))
     assert len(rows) == 3
     assert rows[0]["class_name"] == "plastic_bottle"
+
+
+def test_run_prediction_resolves_http_prefixed_file(tmp_path, monkeypatch):
+    image = tmp_path / "http_sample.jpg"
+    image.write_bytes(b"fake")
+    monkeypatch.chdir(tmp_path)
+    model = FakeYOLO("unused.pt")
+
+    run_prediction(
+        source_path="http_sample.jpg",
+        weights_path="unused.pt",
+        model_loader=lambda _: model,
+    )
+
+    assert model.predict_calls[0]["source"] == [str(image.resolve())]
+
+
+def test_run_prediction_batches_and_exports_all_images(tmp_path, monkeypatch):
+    image_dir = tmp_path / "http_batch"
+    image_dir.mkdir()
+    for index in range(5):
+        (image_dir / f"http_{index}.jpg").write_bytes(b"fake")
+    monkeypatch.chdir(tmp_path)
+    model = FakeYOLO("unused.pt")
+    json_file = tmp_path / "predictions.json"
+    csv_file = tmp_path / "predictions.csv"
+
+    run_prediction(
+        source_path="http_batch",
+        weights_path="unused.pt",
+        json_out=json_file,
+        csv_out=csv_file,
+        model_loader=lambda _: model,
+        batch_size=2,
+    )
+
+    sources_per_call = [call["source"] for call in model.predict_calls]
+    assert [len(sources) for sources in sources_per_call] == [2, 2, 1]
+    assert all(Path(source).is_absolute() for sources in sources_per_call for source in sources)
+
+    expected_images = {
+        str((image_dir / f"http_{index}.jpg").resolve())
+        for index in range(5)
+    }
+    json_records = json.loads(json_file.read_text(encoding="utf-8"))
+    assert {record["image_path"] for record in json_records} == expected_images
+
+    with csv_file.open(newline="", encoding="utf-8") as output:
+        csv_records = list(csv.DictReader(output))
+    assert {record["image_path"] for record in csv_records} == expected_images
