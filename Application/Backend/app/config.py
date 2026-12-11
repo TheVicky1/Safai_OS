@@ -1,8 +1,10 @@
 """Safe runtime configuration for the SafaiOS backend."""
 
 from pathlib import Path
+import re
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,13 +13,40 @@ DEFAULT_WEIGHTS = (
     REPOSITORY_ROOT
     / "runs/detect/runs/detect/runs/safaios/safaios_yolo11s_v10k_img768/weights/best.pt"
 )
+_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def _validate_http_url(
+    value: str, setting_name: str, *, origin_only: bool = False
+) -> str:
+    trimmed = value.strip()
+    parsed = urlsplit(trimmed)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError(
+            f"{setting_name} must be a valid http:// or https:// URL with a hostname."
+        )
+    try:
+        _ = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{setting_name} contains an invalid port number.") from exc
+    if origin_only and (
+        parsed.path not in {"", "/"} or parsed.query or parsed.fragment
+    ):
+        raise ValueError(
+            f"{setting_name} entries must be origins without a path, query, or "
+            "fragment."
+        )
+    return trimmed
 
 
 class Settings(BaseSettings):
     """Read server settings without ever serializing secrets to clients."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
     )
 
     app_version: str = "0.1.0"
@@ -55,3 +84,53 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: float = Field(default=60.0, gt=0, le=3600)
     verification_expiry_worker_enabled: bool = False
     verification_expiry_interval_seconds: float = Field(default=300.0, ge=5.0)
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _validate_supabase_url(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            return ""
+        return _validate_http_url(trimmed, "supabase_url")
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _validate_cors_origins(cls, origins: list[str]) -> list[str]:
+        return [
+            _validate_http_url(origin, "cors_origins", origin_only=True)
+            for origin in origins
+        ]
+
+    @field_validator("e002_expected_sha256")
+    @classmethod
+    def _validate_expected_sha256(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            return ""
+        if not _SHA256_RE.fullmatch(trimmed):
+            raise ValueError(
+                "e002_expected_sha256 must be a 64-character hexadecimal "
+                "SHA-256 digest."
+            )
+        return trimmed.lower()
+
+    @model_validator(mode="after")
+    def _validate_supabase_mode_consistency(self) -> "Settings":
+        has_publishable = bool(self.supabase_publishable_key.get_secret_value().strip())
+        has_service_role = bool(
+            self.supabase_service_role_key.get_secret_value().strip()
+        )
+        if (has_publishable or has_service_role) and not self.supabase_url:
+            raise ValueError(
+                "supabase_url must be configured when supabase_publishable_key or "
+                "supabase_service_role_key is set."
+            )
+        return self
+
+
+def validate_startup_config(settings: Settings | None = None) -> Settings:
+    """Validate runtime settings at startup and raise ValueError on misconfig."""
+    if settings is None:
+        return Settings()
+    data = {name: getattr(settings, name) for name in Settings.model_fields}
+    return Settings.model_validate(data)
