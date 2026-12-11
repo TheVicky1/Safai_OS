@@ -1,13 +1,19 @@
 # Version control and local virtual environments
 .git
+**/.git
 .venv*
-venv
 **/.venv*
+venv
+**/venv
 
-# Secrets - pass at runtime with --env-file, never bake into the image
+# Secrets - pass at runtime with --env-file, never bake into the image.
+# Cover nested locations too, not just the repository root.
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
 
 # Node dependencies and Python caches
 node_modules
@@ -16,11 +22,18 @@ __pycache__
 **/__pycache__
 *.py[cod]
 .pytest_cache
+**/.pytest_cache
+*.egg-info
+**/*.egg-info
 
-# Datasets, training runs, and model weights - mount at runtime instead
-runs/
-data/
-weights/
+# Datasets, training runs, and model weights - mount at runtime instead.
+# Keep these root-relative so the src/data Python package stays in context.
+/runs
+/data
+/weights
 *.pt
 *.onnx
 *.engine
+**/*.pt
+**/*.onnx
+**/*.engine
