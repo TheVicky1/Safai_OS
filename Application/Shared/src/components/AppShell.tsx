@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 export interface NavItem<T extends string> {
   id: T;
@@ -30,9 +30,34 @@ export function AppShell<T extends string>({
   sidebarFooter,
   children,
 }: AppShellProps<T>) {
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const sidebarId = useId();
+
+  useEffect(() => {
+    if (!isMobileNavOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileNavOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileNavOpen]);
+
   return (
     <div className="safai-layout">
-      <aside className="safai-sidebar">
+      <a className="safai-skip-link" href="#main-content">
+        Skip to content
+      </a>
+
+      <aside
+        id={sidebarId}
+        className={`safai-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}
+      >
         <div className="safai-brand">
           <div className="safai-brand-icon" aria-hidden="true">
             S
@@ -49,7 +74,10 @@ export function AppShell<T extends string>({
               key={item.id}
               type="button"
               className={`safai-nav-btn ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => onTabChange(item.id)}
+              onClick={() => {
+                onTabChange(item.id);
+                setIsMobileNavOpen(false);
+              }}
             >
               <span className="safai-nav-btn-left">
                 {item.icon}
@@ -68,13 +96,25 @@ export function AppShell<T extends string>({
       <div className="safai-main">
         <header className="safai-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="safai-menu-toggle"
+              aria-label={isMobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isMobileNavOpen}
+              aria-controls={sidebarId}
+              onClick={() => setIsMobileNavOpen((isOpen) => !isOpen)}
+            >
+              Menu
+            </button>
             <span className="safai-badge safai-badge--success">{brandBadge}</span>
             <span className="safai-muted">Server-Authoritative Workflow</span>
           </div>
           {topBarRight}
         </header>
 
-        <main className="safai-content">{children}</main>
+        <main id="main-content" className="safai-content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );
