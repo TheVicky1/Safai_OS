@@ -1,16 +1,9 @@
 """Unit tests for backend startup configuration validation."""
 
-import sys
-from pathlib import Path
-
 from pydantic import SecretStr, ValidationError
 import pytest
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
-
-from app.config import Settings, validate_startup_config
+from Application.Backend.app.config import Settings, validate_startup_config
 
 
 _SETTINGS_ENV_VARS = (
@@ -103,3 +96,21 @@ def test_supabase_key_without_url_fails_without_leaking_secret() -> None:
     message = str(exc_info.value)
     assert "supabase_url" in message
     assert secret_value not in message
+
+
+def test_cors_origin_with_path_fails_fast() -> None:
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(_env_file=None, cors_origins=["http://localhost:5173/api"])
+    assert "cors_origins" in str(exc_info.value)
+
+
+def test_validate_startup_config_catches_unvalidated_settings() -> None:
+    unvalidated = Settings.model_construct(
+        supabase_url="ftp://bad.example.com",
+        cors_origins=["http://localhost:5173"],
+        supabase_publishable_key=SecretStr(""),
+        supabase_service_role_key=SecretStr(""),
+        e002_expected_sha256="",
+    )
+    with pytest.raises(ValueError, match="supabase_url"):
+        validate_startup_config(unvalidated)

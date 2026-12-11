@@ -33,7 +33,7 @@ from .auth import (
     require_mutation_actor,
 )
 from .commands import CommandService
-from .config import Settings
+from .config import Settings, validate_startup_config
 from .inference_adapter import E002InferenceAdapter
 from .logging_middleware import RequestLoggingMiddleware
 from .media import MediaGateway, SupabaseMediaGateway, sanitize_image_bytes
@@ -92,7 +92,7 @@ def create_app(
     media_gateway: MediaGateway | None = None,
 ) -> FastAPI:
     """Create an injectable app for production wiring and offline integration tests."""
-    runtime = settings or Settings()
+    runtime = validate_startup_config(settings)
     started = time.monotonic()
     if repository is not None:
         store = repository

@@ -16,7 +16,9 @@ DEFAULT_WEIGHTS = (
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
-def _validate_http_url(value: str, setting_name: str) -> str:
+def _validate_http_url(
+    value: str, setting_name: str, *, origin_only: bool = False
+) -> str:
     trimmed = value.strip()
     parsed = urlsplit(trimmed)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
@@ -27,6 +29,13 @@ def _validate_http_url(value: str, setting_name: str) -> str:
         _ = parsed.port
     except ValueError as exc:
         raise ValueError(f"{setting_name} contains an invalid port number.") from exc
+    if origin_only and (
+        parsed.path not in {"", "/"} or parsed.query or parsed.fragment
+    ):
+        raise ValueError(
+            f"{setting_name} entries must be origins without a path, query, or "
+            "fragment."
+        )
     return trimmed
 
 
@@ -87,10 +96,10 @@ class Settings(BaseSettings):
     @field_validator("cors_origins")
     @classmethod
     def _validate_cors_origins(cls, origins: list[str]) -> list[str]:
-        validated: list[str] = []
-        for origin in origins:
-            validated.append(_validate_http_url(origin, "cors_origins"))
-        return validated
+        return [
+            _validate_http_url(origin, "cors_origins", origin_only=True)
+            for origin in origins
+        ]
 
     @field_validator("e002_expected_sha256")
     @classmethod
@@ -100,14 +109,17 @@ class Settings(BaseSettings):
             return ""
         if not _SHA256_RE.fullmatch(trimmed):
             raise ValueError(
-                "e002_expected_sha256 must be a 64-character hexadecimal SHA-256 digest."
+                "e002_expected_sha256 must be a 64-character hexadecimal "
+                "SHA-256 digest."
             )
         return trimmed.lower()
 
     @model_validator(mode="after")
     def _validate_supabase_mode_consistency(self) -> "Settings":
         has_publishable = bool(self.supabase_publishable_key.get_secret_value().strip())
-        has_service_role = bool(self.supabase_service_role_key.get_secret_value().strip())
+        has_service_role = bool(
+            self.supabase_service_role_key.get_secret_value().strip()
+        )
         if (has_publishable or has_service_role) and not self.supabase_url:
             raise ValueError(
                 "supabase_url must be configured when supabase_publishable_key or "
@@ -117,23 +129,10 @@ class Settings(BaseSettings):
 
 
 def validate_startup_config(settings: Settings | None = None) -> Settings:
-    """Validate runtime settings at startup and raise ValueError on misconfiguration."""
+    """Validate runtime settings at startup and raise ValueError on misconfig."""
     resolved = settings if settings is not None else Settings()
-    if resolved.supabase_url:
-        _validate_http_url(resolved.supabase_url, "supabase_url")
-    for origin in resolved.cors_origins:
-        _validate_http_url(origin, "cors_origins")
-    if resolved.e002_expected_sha256 and not _SHA256_RE.fullmatch(
-        resolved.e002_expected_sha256
-    ):
-        raise ValueError(
-            "e002_expected_sha256 must be a 64-character hexadecimal SHA-256 digest."
-        )
-    has_publishable = bool(resolved.supabase_publishable_key.get_secret_value().strip())
-    has_service_role = bool(resolved.supabase_service_role_key.get_secret_value().strip())
-    if (has_publishable or has_service_role) and not resolved.supabase_url:
-        raise ValueError(
-            "supabase_url must be configured when supabase_publishable_key or "
-            "supabase_service_role_key is set."
-        )
+    resolved._validate_supabase_url(resolved.supabase_url)
+    resolved._validate_cors_origins(resolved.cors_origins)
+    resolved._validate_expected_sha256(resolved.e002_expected_sha256)
+    resolved._validate_supabase_mode_consistency()
     return resolved
