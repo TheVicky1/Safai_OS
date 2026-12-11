@@ -91,11 +91,11 @@ def format_duration(seconds: float) -> str:
     return f"{seconds:.2f}s"
 
 
-def run_check(check: Check) -> tuple[bool, float, str]:
+def run_check(check: Check, timeout: float | None = None) -> tuple[bool, float, str]:
     start = time.perf_counter()
     cmd = list(check.command)
     try:
-        # On Windows, npm/npx resolve to .cmd/.bat shims that require cmd.exe.
+        # On Windows, npm/npx may be resolved as npm.cmd; shutil.which handles PATHEXT.
         if os.name == "nt":
             exe = Path(cmd[0])
             if exe.suffix.lower() in {".cmd", ".bat"}:
@@ -104,6 +104,7 @@ def run_check(check: Check) -> tuple[bool, float, str]:
             cmd,
             cwd=str(check.cwd),
             check=False,
+            timeout=timeout,
         )
         ok = completed.returncode == 0
         detail = f"exit={completed.returncode}"
@@ -113,6 +114,12 @@ def run_check(check: Check) -> tuple[bool, float, str]:
     except OSError as exc:
         ok = False
         detail = f"os error: {exc}"
+    except subprocess.TimeoutExpired as exc:
+        ok = False
+        detail = f"timeout after {timeout}s"
+    except KeyboardInterrupt:
+        ok = False
+        detail = "interrupted"
     elapsed = time.perf_counter() - start
     return ok, elapsed, detail
 
@@ -167,6 +174,12 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         action="store_true",
         help="List selected checks without running them.",
     )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Timeout in seconds for each check command (default: no timeout).",
+    )
     return parser.parse_args(argv)
 
 
@@ -193,18 +206,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     results: List[tuple[Check, bool, float, str]] = []
     overall_ok = True
 
-    for check in checks:
-        cmd_display = " ".join(check.command)
+    try:
+        for check in checks:
+            cmd_display = " ".join(check.command)
+            print()
+            print(f"==> Running [{check.scope}] {check.name}")
+            print(f"    cmd: {cmd_display}")
+            print(f"    cwd: {check.cwd}")
+            ok, elapsed, detail = run_check(check, timeout=args.timeout)
+            status = "PASS" if ok else "FAIL"
+            print(f"<== {check.name}: {status} ({format_duration(elapsed)}, {detail})")
+            results.append((check, ok, elapsed, detail))
+            if not ok:
+                overall_ok = False
+    except KeyboardInterrupt:
+        print_summary(results)
         print()
-        print(f"==> Running [{check.scope}] {check.name}")
-        print(f"    cmd: {cmd_display}")
-        print(f"    cwd: {check.cwd}")
-        ok, elapsed, detail = run_check(check)
-        status = "PASS" if ok else "FAIL"
-        print(f"<== {check.name}: {status} ({format_duration(elapsed)}, {detail})")
-        results.append((check, ok, elapsed, detail))
-        if not ok:
-            overall_ok = False
+        print("Operation interrupted by user.")
+        passed = sum(1 for _, ok, _, _ in results if ok)
+        failed = len(results) - passed
+        total_time = sum(elapsed for _, _, elapsed, _ in results)
+        print(f"Result: {'PASS' if overall_ok else 'FAIL'} ({passed} passed, {failed} failed, {format_duration(total_time)} total)")
+        return 130
 
     print_summary(results)
 
