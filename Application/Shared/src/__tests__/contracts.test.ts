@@ -197,6 +197,23 @@ describe('SafaiApiClient timeout and structured ApiError handling', () => {
     expect(observedSignal?.aborted).toBe(true);
     expect(clearTimeoutSpy).toHaveBeenCalled();
   });
+
+  it('rejects negative or non-finite timeoutMs values', async () => {
+    expect(
+      () =>
+        new SafaiApiClient({
+          baseUrl: 'https://api.safaios.test',
+          getToken: () => null,
+          timeoutMs: -1,
+        })
+    ).toThrow(RangeError);
+
+    const client = new SafaiApiClient({
+      baseUrl: 'https://api.safaios.test',
+      getToken: () => null,
+    });
+    await expect(client.getHealth({ timeoutMs: Number.NaN })).rejects.toThrow(RangeError);
+  });
 });
 
 describe('formatRelativeTime', () => {

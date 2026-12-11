@@ -75,6 +75,13 @@ export function createIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function validateTimeoutMs(timeoutMs: number): number {
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
+    throw new RangeError(`timeoutMs must be a non-negative finite number, got ${timeoutMs}`);
+  }
+  return timeoutMs;
+}
+
 export class SafaiApiClient {
   private readonly baseUrl: string;
   private readonly getToken: () => string | null;
@@ -83,7 +90,7 @@ export class SafaiApiClient {
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/$/, '');
     this.getToken = config.getToken;
-    this.timeoutMs = config.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+    this.timeoutMs = validateTimeoutMs(config.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS);
   }
 
   private async request<T>(
@@ -103,7 +110,7 @@ export class SafaiApiClient {
       headers.set('Content-Type', 'application/json');
     }
 
-    const effectiveTimeoutMs = timeoutMs ?? this.timeoutMs;
+    const effectiveTimeoutMs = validateTimeoutMs(timeoutMs ?? this.timeoutMs);
     const controller = new AbortController();
     let timedOut = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
