@@ -1,0 +1,26 @@
+# Version control and local virtual environments
+.git
+.venv*
+venv
+**/.venv*
+
+# Secrets - pass at runtime with --env-file, never bake into the image
+.env
+.env.*
+!.env.example
+
+# Node dependencies and Python caches
+node_modules
+**/node_modules
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+
+# Datasets, training runs, and model weights - mount at runtime instead
+runs/
+data/
+weights/
+*.pt
+*.onnx
+*.engine

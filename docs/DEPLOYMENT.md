@@ -113,6 +113,29 @@ docker build -t safaios-vision:latest .
 docker run --gpus all -d -p 8000:8000 --name safaios-vision safaios-vision:latest
 ```
 
+### 4.3 FastAPI Backend Image (`Application/Backend/Dockerfile`)
+
+The FastAPI backend in `Application/Backend/` has its own lean, multi-stage
+image based on `python:3.11-slim`. It installs
+`Application/Backend/requirements.txt` in a builder stage, runs as the
+non-root `safai` user, exposes port `8000`, and launches
+`uvicorn Application.Backend.app.main:app`. Build it from the repository
+root so the build context and the module path both resolve:
+
+```bash
+cp .env.example .env
+docker build -f Application/Backend/Dockerfile -t safaios-backend:latest .
+docker run --env-file .env -d -p 8000:8000 --name safaios-backend safaios-backend:latest
+```
+
+Secrets are passed at runtime with `--env-file .env`; the root
+`.dockerignore` keeps `.env` files, `.git`, virtual environments,
+`node_modules`, `runs/`, `data/`, `weights/`, `*.pt`, and `__pycache__`
+out of the build context. The image therefore does not bundle datasets or
+model weights - mount the E002 checkpoint read-only at runtime and point
+`E002_WEIGHTS_PATH` at it when inference endpoints need to serve traffic.
+Check the service with `curl http://localhost:8000/health`.
+
 ---
 
 ## 5. Health Monitoring and Telemetry
