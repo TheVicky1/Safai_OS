@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -42,6 +42,8 @@ export function App() {
   const [filterMode, setFilterMode] = useState<ReportFilter>('ALL');
   const [ledger, setLedger] = useState<SafaiCoinAccount>(INITIAL_DEMO_LEDGER);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [isGpsLoading, setIsGpsLoading] = useState(false);
+  const gpsRequestId = useRef(0);
 
   // Draft report state
   const [title, setTitle] = useState('');
@@ -52,7 +54,61 @@ export function App() {
   const [selectedFileName, setSelectedFileName] = useState('');
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string | undefined>(undefined);
   const [draftAiResult, setDraftAiResult] = useState<DetectionResponse | null>(null);
+  function handleGetCurrentLocation() {
+    const requestId = ++gpsRequestId.current;
+    if (!navigator.geolocation) {
+      setStatusMessage(
+        'Geolocation is not supported by your browser.'
+      );
+      return;
+    }
 
+    setIsGpsLoading(true);
+    setStatusMessage('Requesting your current location...');
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (requestId !== gpsRequestId.current) return;
+        setLatitude(position.coords.latitude.toFixed(6));
+        setLongitude(position.coords.longitude.toFixed(6));
+
+        setIsGpsLoading(false);
+        setStatusMessage('Current location captured successfully.');
+      },
+      (error) => {
+        if (requestId !== gpsRequestId.current) return;
+        setIsGpsLoading(false);
+
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            setStatusMessage(
+              'Location permission denied. Please enable location access.'
+            );
+            break;
+
+          case error.POSITION_UNAVAILABLE:
+            setStatusMessage(
+              'Your current location is unavailable. Please try again.'
+            );
+            break;
+
+          case error.TIMEOUT:
+            setStatusMessage(
+              'Location request timed out. Please try again.'
+            );
+            break;
+
+          default:
+            setStatusMessage('Unable to retrieve your location.');
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  }
   // Profile self-service state
   const [displayName, setDisplayName] = useState('Aarav Sharma');
   const [wardPreference, setWardPreference] = useState('G/North Ward');
@@ -136,6 +192,26 @@ export function App() {
 
   function handleSubmitDraft(event: React.FormEvent) {
     event.preventDefault();
+    gpsRequestId.current += 1;
+    setIsGpsLoading(false);
+    const parsedLatitude = Number(latitude.trim());
+    const parsedLongitude = Number(longitude.trim());
+
+    if (
+      !latitude.trim() ||
+      !longitude.trim() ||
+      !Number.isFinite(parsedLatitude) ||
+      !Number.isFinite(parsedLongitude) ||
+      parsedLatitude < -90 ||
+      parsedLatitude > 90 ||
+      parsedLongitude < -180 ||
+      parsedLongitude > 180
+    ) {
+      setStatusMessage(
+        'Please enter valid latitude (-90 to 90) and longitude (-180 to 180).'
+      );
+      return;
+    }
     if (!title.trim() || !description.trim()) {
       setStatusMessage('Please provide both an incident title and description.');
       return;
@@ -146,8 +222,8 @@ export function App() {
       reporter_id: currentUserId,
       title: title.trim(),
       description: description.trim(),
-      latitude: Number(latitude) || 19.0176,
-      longitude: Number(longitude) || 72.8432,
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
       location_label: locationLabel.trim() || 'Mumbai',
       status: 'SUBMITTED',
       created_at: now,
@@ -563,7 +639,11 @@ export function App() {
                     id="incident-lat"
                     className="safai-input"
                     value={latitude}
-                    onChange={(e) => setLatitude(e.target.value)}
+                    onChange={(e) => {
+                      gpsRequestId.current += 1;
+                      setIsGpsLoading(false);
+                      setLatitude(e.target.value);
+                    }}
                   />
                 </div>
                 <div className="safai-field">
@@ -574,11 +654,24 @@ export function App() {
                     id="incident-lon"
                     className="safai-input"
                     value={longitude}
-                    onChange={(e) => setLongitude(e.target.value)}
+                    onChange={(e) => {
+                      gpsRequestId.current += 1;
+                      setIsGpsLoading(false);
+                      setLongitude(e.target.value);
+                    }}
                   />
                 </div>
               </div>
-
+                <button
+                  type="button"
+                  className="safai-btn"
+                  onClick={handleGetCurrentLocation}
+                  disabled={isGpsLoading}
+                  style={{ marginBottom: 12 }}
+                >
+                  <MapPin size={15} />
+                  {isGpsLoading ? 'Getting Location...' : 'Use Current Location'}
+                </button>
               <div className="safai-field">
                 <label className="safai-label" htmlFor="incident-photo">
                   <Camera size={14} style={{ verticalAlign: 'middle' }} /> Upload Waste Photo (E002
