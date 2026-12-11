@@ -24,7 +24,7 @@ async function fetchContributors() {
     throw new Error(`GitHub API error: ${res.status} ${await res.text()}`);
   }
   const data = await res.json();
-  return data.filter((user) => user.type === 'User' && !user.login.endsWith('[bot]'));
+  return data;
 }
 
 function buildGrid(contributors) {
