@@ -147,6 +147,7 @@ def test_run_prediction_batches_and_exports_all_images(tmp_path, monkeypatch):
 
     sources_per_call = [call["source"] for call in model.predict_calls]
     assert [len(sources) for sources in sources_per_call] == [2, 2, 1]
+    assert all(call.get("exist_ok") is True for call in model.predict_calls)
     assert all(Path(source).is_absolute() for sources in sources_per_call for source in sources)
 
     expected_images = {
@@ -159,3 +160,31 @@ def test_run_prediction_batches_and_exports_all_images(tmp_path, monkeypatch):
     with csv_file.open(newline="", encoding="utf-8") as output:
         csv_records = list(csv.DictReader(output))
     assert {record["image_path"] for record in csv_records} == expected_images
+
+
+def test_extract_detection_records_supports_list_names_and_empty_boxes():
+    results = [
+        FakeResult(
+            path="a.jpg",
+            names=["plastic_bottle", "metal_can"],
+            boxes=FakeBoxes(cls=[1, 99], conf=[0.8, 0.4], xyxy=[[0, 0, 10, 10], [1, 1, 5, 5]]),
+        ),
+        FakeResult(path="b.jpg", names=["plastic_bottle"], boxes=FakeBoxes(cls=[], conf=[], xyxy=[])),
+    ]
+    records = extract_detection_records(results)
+    assert len(records) == 3
+    assert records[0]["class_name"] == "metal_can"
+    assert records[1]["class_name"] == "99"
+    assert records[2]["class_id"] is None
+
+
+def test_run_prediction_rejects_invalid_conf_and_batch_size(tmp_path):
+    img = tmp_path / "a.jpg"
+    img.write_bytes(b"fake")
+
+    with pytest.raises(ValueError, match="conf"):
+        run_prediction(source_path=img, conf=1.5, model_loader=FakeYOLO)
+
+    with pytest.raises(ValueError, match="batch_size"):
+        run_prediction(source_path=img, batch_size=0, model_loader=FakeYOLO)
+

@@ -49,41 +49,38 @@ def _as_list(value):
     return value
 
 
+def _empty_record(image_path):
+    return {
+        "image_path": str(image_path),
+        "class_id": None,
+        "class_name": None,
+        "confidence": None,
+        "bbox_xyxy": None,
+    }
+
+
+def _resolve_class_name(names, class_id):
+    if isinstance(names, (list, tuple)):
+        return names[class_id] if 0 <= class_id < len(names) else str(class_id)
+    if isinstance(names, dict):
+        return names.get(class_id, str(class_id))
+    return str(class_id)
+
+
 def extract_detection_records(results):
     records = []
     for result in results:
         boxes = result.boxes
-        if boxes is None:
-            records.append(
-                {
-                    "image_path": str(result.path),
-                    "class_id": None,
-                    "class_name": None,
-                    "confidence": None,
-                    "bbox_xyxy": None,
-                }
-            )
-            continue
-
-        class_ids = _as_list(boxes.cls)
+        class_ids = _as_list(boxes.cls) if boxes is not None else []
         if not class_ids:
-            records.append(
-                {
-                    "image_path": str(result.path),
-                    "class_id": None,
-                    "class_name": None,
-                    "confidence": None,
-                    "bbox_xyxy": None,
-                }
-            )
+            records.append(_empty_record(result.path))
             continue
 
         confidences = _as_list(boxes.conf)
         coordinates = _as_list(boxes.xyxy)
         for class_id, confidence, bbox in zip(class_ids, confidences, coordinates):
             class_id = int(class_id)
-            names = result.names
-            class_name = names[class_id] if isinstance(names, (list, tuple)) else names[class_id]
+            class_name = _resolve_class_name(result.names, class_id)
             records.append(
                 {
                     "image_path": str(result.path),
@@ -120,6 +117,9 @@ def run_prediction(
     model_loader=None,
     batch_size=DEFAULT_BATCH_SIZE,
 ):
+    if not 0.0 <= conf <= 1.0:
+        raise ValueError(f"conf must be between 0.0 and 1.0, got {conf}")
+
     print("=== SafaiOS Waste Predictor ===")
     print(f"Loading weights: {weights_path}")
     print(f"Processing source: {source_path}")
@@ -136,6 +136,7 @@ def run_prediction(
             save=True,
             project="reports",
             name="predictions",
+            exist_ok=True,
         )
         all_results.extend(batch_results)
 
