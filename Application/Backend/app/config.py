@@ -130,9 +130,7 @@ class Settings(BaseSettings):
 
 def validate_startup_config(settings: Settings | None = None) -> Settings:
     """Validate runtime settings at startup and raise ValueError on misconfig."""
-    resolved = settings if settings is not None else Settings()
-    resolved._validate_supabase_url(resolved.supabase_url)
-    resolved._validate_cors_origins(resolved.cors_origins)
-    resolved._validate_expected_sha256(resolved.e002_expected_sha256)
-    resolved._validate_supabase_mode_consistency()
-    return resolved
+    if settings is None:
+        return Settings()
+    data = {name: getattr(settings, name) for name in Settings.model_fields}
+    return Settings.model_validate(data)

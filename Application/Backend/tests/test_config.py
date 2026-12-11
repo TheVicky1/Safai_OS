@@ -22,7 +22,7 @@ def test_default_settings_pass_validation(monkeypatch: pytest.MonkeyPatch) -> No
         monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None)
     validated = validate_startup_config(settings)
-    assert validated is settings
+    assert validated == settings
     assert validated.supabase_url == ""
 
 
@@ -114,3 +114,7 @@ def test_validate_startup_config_catches_unvalidated_settings() -> None:
     )
     with pytest.raises(ValueError, match="supabase_url"):
         validate_startup_config(unvalidated)
+
+    bad_rate = Settings.model_construct(rate_limit_read_requests=0)
+    with pytest.raises(ValidationError, match="rate_limit_read_requests"):
+        validate_startup_config(bad_rate)
