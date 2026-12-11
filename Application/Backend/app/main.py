@@ -46,6 +46,7 @@ from .models import (
     OperationalMetricsSummary,
     SignedUploadRequest,
     SignedUrlRequest,
+    TimelineEvent,
     VerificationCreate,
 )
 from .repository import (
@@ -114,7 +115,9 @@ def create_app(
         worker_task: asyncio.Task[None] | None = None
         if runtime.verification_expiry_worker_enabled:
             worker_task = asyncio.create_task(
-                _run_expiry_worker(expiry_worker, runtime.verification_expiry_interval_seconds)
+                _run_expiry_worker(
+                    expiry_worker, runtime.verification_expiry_interval_seconds
+                )
             )
         yield
         if worker_task is not None:
@@ -161,7 +164,7 @@ def create_app(
             status_code=exc.status_code,
             content={
                 "detail": str(exc.detail),
-                "error": {"code": str(exc.status_code), "message": str(exc.detail)}
+                "error": {"code": str(exc.status_code), "message": str(exc.detail)},
             },
         )
 
@@ -171,7 +174,7 @@ def create_app(
             status_code=500,
             content={
                 "detail": "internal server error",
-                "error": {"code": "internal_error", "message": "internal server error"}
+                "error": {"code": "internal_error", "message": "internal server error"},
             },
             headers=dict(SECURITY_HEADERS),
         )
@@ -274,7 +277,16 @@ def create_app(
         )
         if incident is None:
             raise HTTPException(status_code=404, detail="incident not found")
+
         return incident
+
+    @app.get("/incidents/{incident_id}/timeline", response_model=list[TimelineEvent])
+    async def incident_timeline(
+        incident_id: UUID,
+        actor: Annotated[Actor, Depends(current_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ):
+        return command.get_incident_timeline(actor, incident_id)
 
     @app.post("/incidents/{incident_id}/assign")
     async def assign(

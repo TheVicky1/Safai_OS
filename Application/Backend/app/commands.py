@@ -15,6 +15,7 @@ from .models import (
     EvidenceRecord,
     IncidentRecord,
     OperationalMetricsSummary,
+    TimelineEvent,
     VerificationRecord,
 )
 from .repository import Repository
@@ -499,6 +500,7 @@ class CommandService:
         self.repository.add_audit(
             AuditRecord(
                 actor_id=actor.actor_id,
+                actor_role=actor.primary_role,  # type: ignore[arg-type]
                 action=action,
                 entity_type=entity_type,
                 entity_id=entity_id,
@@ -506,3 +508,43 @@ class CommandService:
                 details=details or {},
             )
         )
+
+    def get_incident_timeline(
+        self, actor: Actor, incident_id: UUID
+    ) -> list[TimelineEvent]:
+        incident = next(
+            (item for item in self.visible_incidents(actor) if item.id == incident_id),
+            None,
+        )
+        if incident is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="incident not found",
+            )
+        assignment_ids = {
+            item.id for item in self.repository.list_assignments(incident_id)
+        }
+        evidence_ids = {item.id for item in self.repository.list_evidence(incident_id)}
+        entity_ids = {incident_id, *assignment_ids, *evidence_ids}
+        events = [
+            TimelineEvent(
+                id=record.id,
+                incident_id=incident_id,
+                action=record.action,
+                actor_id=record.actor_id,
+                actor_role=record.actor_role,
+                created_at=record.created_at,
+                details=record.details,
+            )
+            for record in self.repository.list_audits(entity_ids=entity_ids)
+            if (record.entity_type == "incidents" and record.entity_id == incident_id)
+            or (
+                record.entity_type == "driver_assignments"
+                and record.entity_id in assignment_ids
+            )
+            or (
+                record.entity_type in {"cleanup_evidence", "verification_decisions"}
+                and record.entity_id in evidence_ids
+            )
+        ]
+        return sorted(events, key=lambda event: event.created_at)

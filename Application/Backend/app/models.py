@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 Role = Literal["CITIZEN", "DRIVER", "VIEWER", "ADMIN", "SUPERADMIN"]
 LifecycleStatus = Literal[
     "DRAFT",
@@ -165,6 +164,16 @@ class AuditRecord(StrictModel):
     entity_type: str
     entity_id: UUID | None = None
     request_id: str | None = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class TimelineEvent(StrictModel):
+    id: UUID = Field(default_factory=uuid4)
+    incident_id: UUID
+    action: str
+    actor_id: UUID | None = None
+    actor_role: Role | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     details: dict[str, Any] = Field(default_factory=dict)
 

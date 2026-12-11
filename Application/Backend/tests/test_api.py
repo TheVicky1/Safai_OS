@@ -117,7 +117,9 @@ async def test_isolation_lifecycle_and_one_reward(client: httpx.AsyncClient) -> 
 
 
 @pytest.mark.anyio
-async def test_self_verification_admin_branch_and_media(client: httpx.AsyncClient) -> None:
+async def test_self_verification_admin_branch_and_media(
+    client: httpx.AsyncClient,
+) -> None:
     incident_id = await create_draft(client, "reporter_driver")
     assert (
         await client.post(
@@ -302,3 +304,75 @@ def test_supabase_metrics_summary_and_list_paginate_past_row_cap() -> None:
         assert len(incidents) == 1250
     finally:
         repo.client.close()
+
+
+@pytest.mark.anyio
+async def test_incident_timeline_authorization_and_chronology(
+    client: httpx.AsyncClient,
+) -> None:
+    incident_id = await create_draft(client)
+    assert (
+        await client.post(f"/incidents/{incident_id}/submit", headers=auth("citizen"))
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/assign",
+            headers=auth("admin"),
+            json={"driver_id": str(IDS["driver"])},
+        )
+    ).status_code == 200
+
+    denied = await client.get(
+        f"/incidents/{incident_id}/timeline", headers=auth("citizen_b")
+    )
+    assert denied.status_code == 404
+
+    response = await client.get(
+        f"/incidents/{incident_id}/timeline", headers=auth("citizen")
+    )
+    assert response.status_code == 200
+    events = response.json()
+    assert len(events) >= 2
+    assert all(event["incident_id"] == str(incident_id) for event in events)
+    actions = [event["action"] for event in events]
+    assert actions[0] == "incident.draft_created"
+    assert "incident.submitted" in actions
+    assert "incident.driver_assigned" in actions
+    timestamps = [event["created_at"] for event in events]
+    assert timestamps == sorted(timestamps)
+
+    admin_response = await client.get(
+        f"/incidents/{incident_id}/timeline", headers=auth("admin")
+    )
+    assert admin_response.status_code == 200
+
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/assignment/start", headers=auth("driver")
+        )
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/evidence", headers=auth("driver"), json={}
+        )
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/verify",
+            headers=auth("citizen"),
+            json={"decision": "APPROVED"},
+        )
+    ).status_code == 200
+
+    response = await client.get(
+        f"/incidents/{incident_id}/timeline", headers=auth("citizen")
+    )
+    assert response.status_code == 200
+    events = response.json()
+    actions = [event["action"] for event in events]
+    assert "cleanup_evidence.submitted" in actions
+    assert "cleanup_verification.approved" in actions
+    roles_by_action = {event["action"]: event["actor_role"] for event in events}
+    assert roles_by_action["incident.draft_created"] == "CITIZEN"
+    assert roles_by_action["incident.driver_assigned"] == "ADMIN"
+    assert roles_by_action["cleanup_evidence.submitted"] == "DRIVER"
