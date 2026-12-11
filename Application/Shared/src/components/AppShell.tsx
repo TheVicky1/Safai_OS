@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 export interface NavItem<T extends string> {
   id: T;
@@ -32,15 +32,29 @@ export function AppShell<T extends string>({
 }: AppShellProps<T>) {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const sidebarId = useId();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+
+  const closeMobileNav = () => {
+    if (isMobileNavOpen && sidebarRef.current?.contains(document.activeElement)) {
+      menuToggleRef.current?.focus();
+    }
+
+    setIsMobileNavOpen(false);
+  };
 
   useEffect(() => {
     if (!isMobileNavOpen) {
       return;
     }
 
+    if (window.matchMedia?.('(max-width: 960px)').matches) {
+      sidebarRef.current?.querySelector<HTMLButtonElement>('.safai-nav-btn')?.focus();
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsMobileNavOpen(false);
+        closeMobileNav();
       }
     };
 
@@ -55,6 +69,7 @@ export function AppShell<T extends string>({
       </a>
 
       <aside
+        ref={sidebarRef}
         id={sidebarId}
         className={`safai-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}
       >
@@ -76,7 +91,7 @@ export function AppShell<T extends string>({
               className={`safai-nav-btn ${activeTab === item.id ? 'active' : ''}`}
               onClick={() => {
                 onTabChange(item.id);
-                setIsMobileNavOpen(false);
+                closeMobileNav();
               }}
             >
               <span className="safai-nav-btn-left">
@@ -97,12 +112,19 @@ export function AppShell<T extends string>({
         <header className="safai-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button
+              ref={menuToggleRef}
               type="button"
               className="safai-menu-toggle"
               aria-label={isMobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isMobileNavOpen}
               aria-controls={sidebarId}
-              onClick={() => setIsMobileNavOpen((isOpen) => !isOpen)}
+              onClick={() => {
+                if (isMobileNavOpen) {
+                  closeMobileNav();
+                } else {
+                  setIsMobileNavOpen(true);
+                }
+              }}
             >
               Menu
             </button>
