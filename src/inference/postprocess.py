@@ -1,10 +1,47 @@
-"""Postprocessing utilities for prediction filtering and Non-Maximum Suppression."""
+"""Postprocessing utilities for filtering, summarizing, and suppressing predictions."""
 from typing import List
 from src.detection.boxes import Prediction
 
-def filter_by_confidence(predictions: List[Prediction], min_conf: float) -> List[Prediction]:
-    """Filters predictions whose confidence score falls below min_conf."""
-    return [p for p in predictions if p.confidence >= min_conf]
+def filter_by_confidence(
+    predictions: List[Prediction],
+    min_conf: float,
+    class_thresholds: dict[str, float] | None = None,
+) -> List[Prediction]:
+    """Keep predictions at or above their class-name override or min_conf.
+
+    Raise ValueError if any override is outside [0.0, 1.0].
+    """
+    if not class_thresholds:
+        return [p for p in predictions if p.confidence >= min_conf]
+
+    for class_name, threshold in class_thresholds.items():
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError(f"Threshold for {class_name!r} must be within [0.0, 1.0]")
+
+    kept = []
+    for prediction in predictions:
+        threshold = min_conf
+        if prediction.class_name is not None:
+            threshold = class_thresholds.get(prediction.class_name, min_conf)
+        if prediction.confidence >= threshold:
+            kept.append(prediction)
+    return kept
+
+
+def summarize_detections(
+    detections: List[Prediction],
+) -> dict[str, dict[int, int] | float | None]:
+    """Return class_counts keyed by class ID and the overall highest_confidence.
+
+    Empty input returns an empty class_counts dict and a highest_confidence of None.
+    """
+    class_counts: dict[int, int] = {}
+    highest_confidence: float | None = None
+    for detection in detections:
+        class_counts[detection.class_id] = class_counts.get(detection.class_id, 0) + 1
+        if highest_confidence is None or detection.confidence > highest_confidence:
+            highest_confidence = detection.confidence
+    return {"class_counts": class_counts, "highest_confidence": highest_confidence}
 
 def filter_by_class(predictions: List[Prediction], allowed_classes: List[int]) -> List[Prediction]:
     """Filters predictions to only those in the allowed_classes set."""
