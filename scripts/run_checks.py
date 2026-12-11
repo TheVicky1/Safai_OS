@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -100,26 +101,41 @@ def run_check(check: Check, timeout: float | None = None) -> tuple[bool, float, 
             exe = Path(cmd[0])
             if exe.suffix.lower() in {".cmd", ".bat"}:
                 cmd = ["cmd", "/c", *cmd]
-        completed = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             cwd=str(check.cwd),
-            check=False,
-            timeout=timeout,
+            start_new_session=(os.name != "nt"),
         )
-        ok = completed.returncode == 0
-        detail = f"exit={completed.returncode}"
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # Terminate the whole process tree on timeout so descendant
+            # processes (e.g. workspace test runners started by npm) do not
+            # keep running after the check is aborted. Preserve normal
+            # completion when no timeout occurs.
+            if os.name != "nt":
+                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+            else:
+                proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                if os.name != "nt":
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                else:
+                    proc.kill()
+                proc.wait()
+            detail = f"timeout after {timeout}s"
+            ok = False
+        else:
+            ok = proc.returncode == 0
+            detail = f"exit={proc.returncode}"
     except FileNotFoundError as exc:
         ok = False
         detail = f"missing executable: {exc.filename}"
     except OSError as exc:
         ok = False
         detail = f"os error: {exc}"
-    except subprocess.TimeoutExpired as exc:
-        ok = False
-        detail = f"timeout after {timeout}s"
-    except KeyboardInterrupt:
-        ok = False
-        detail = "interrupted"
     elapsed = time.perf_counter() - start
     return ok, elapsed, detail
 
@@ -226,7 +242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         passed = sum(1 for _, ok, _, _ in results if ok)
         failed = len(results) - passed
         total_time = sum(elapsed for _, _, elapsed, _ in results)
-        print(f"Result: {'PASS' if overall_ok else 'FAIL'} ({passed} passed, {failed} failed, {format_duration(total_time)} total)")
+        print(f"Result: INTERRUPTED ({passed} passed, {failed} failed, {format_duration(total_time)} total)")
         return 130
 
     print_summary(results)
