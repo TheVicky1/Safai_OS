@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -22,11 +22,25 @@ import {
   StatusBadge,
 } from '@safaios/shared';
 
-type DriverTab = 'assigned' | 'completed';
+type DriverTab = 'assigned' | 'completed' | 'all';
+type DriverFilter = 'ALL' | 'ACTIVE' | 'COMPLETED';
+
+const FILTER_TABS: readonly (readonly [DriverFilter, string])[] = [
+  ['ALL', 'All'],
+  ['ACTIVE', 'Active'],
+  ['COMPLETED', 'Completed'],
+];
 
 export function App() {
   const currentDriverId = DEMO_DRIVER_ID;
-  const [activeTab, setActiveTab] = useState<DriverTab>('assigned');
+  const [filterMode, setFilterMode] = useState<DriverFilter>('ALL');
+  const tabRefs = useRef<Partial<Record<DriverFilter, HTMLButtonElement | null>>>({});
+  const activeTab: DriverTab =
+    filterMode === 'COMPLETED'
+      ? 'completed'
+      : filterMode === 'ACTIVE'
+        ? 'assigned'
+        : 'all';
   const [assignments, setAssignments] = useState<IncidentRecord[]>(() =>
     INITIAL_DEMO_INCIDENTS.filter(
       (item) => item.active_assignment?.driver_id === currentDriverId
@@ -39,30 +53,57 @@ export function App() {
   const [statusMessage, setStatusMessage] = useState('');
 
   const visibleAssignments = useMemo(() => {
-    if (activeTab === 'completed') {
+    if (filterMode === 'ACTIVE') {
+      return assignments.filter(
+        (item) =>
+          item.status === 'ASSIGNED' || item.status === 'CLEANUP_IN_PROGRESS'
+      );
+    }
+    if (filterMode === 'COMPLETED') {
       return assignments.filter(
         (item) =>
           item.status === 'AWAITING_CITIZEN_VERIFICATION' ||
-          item.status === 'AWAITING_ADMIN_REVIEW' ||
           item.status === 'CLOSED'
       );
     }
-    return assignments.filter(
-      (item) =>
-        item.status === 'ASSIGNED' ||
-        item.status === 'CLEANUP_IN_PROGRESS' ||
-        item.status === 'RESOLUTION_REQUIRED'
-    );
-  }, [assignments, activeTab]);
+    return assignments;
+  }, [assignments, filterMode]);
 
   const selectedIncident = useMemo(
     () =>
       visibleAssignments.find((item) => item.id === selectedId) ??
       visibleAssignments[0] ??
-      assignments[0] ??
       null,
-    [visibleAssignments, assignments, selectedId]
+    [visibleAssignments, selectedId]
   );
+
+  function handleTabChange(tab: DriverTab) {
+    if (tab === 'completed') {
+      setFilterMode('COMPLETED');
+    } else if (tab === 'assigned') {
+      setFilterMode('ACTIVE');
+    } else {
+      setFilterMode('ALL');
+    }
+  }
+
+  function handleFilterKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number
+  ) {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % FILTER_TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + FILTER_TABS.length) % FILTER_TABS.length;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const [nextFilter] = FILTER_TABS[nextIndex];
+      setFilterMode(nextFilter);
+      tabRefs.current[nextFilter]?.focus();
+    }
+  }
 
   const inProgressCount = useMemo(
     () => assignments.filter((item) => item.status === 'CLEANUP_IN_PROGRESS').length,
@@ -158,7 +199,7 @@ export function App() {
       brandSubtitle="Field Dispatch & Evidence"
       brandBadge="Unit MH-01 • Active"
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       navItems={[
         {
           id: 'assigned',
@@ -230,18 +271,61 @@ export function App() {
       </div>
 
       <section aria-labelledby="driver-heading">
-        <h1 id="driver-heading" className="safai-section-title">
-          My Assigned Cleanup Work ({assignments.length})
-        </h1>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+            marginBottom: 8,
+          }}
+        >
+          <h1 id="driver-heading" className="safai-section-title" style={{ margin: 0 }}>
+            My Assigned Cleanup Work ({visibleAssignments.length})
+          </h1>
+          <div
+            className="safai-chips"
+            role="tablist"
+            aria-label="Filter assignments by status"
+          >
+            {FILTER_TABS.map(([key, label], index) => (
+              <button
+                key={key}
+                ref={(el) => {
+                  tabRefs.current[key] = el;
+                }}
+                id={`driver-filter-tab-${key.toLowerCase()}`}
+                type="button"
+                role="tab"
+                aria-selected={filterMode === key}
+                aria-controls="driver-assignments-panel"
+                tabIndex={filterMode === key ? 0 : -1}
+                className={`safai-chip ${filterMode === key ? 'active' : ''}`}
+                onClick={() => setFilterMode(key)}
+                onKeyDown={(e) => handleFilterKeyDown(e, index)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="safai-muted" style={{ marginBottom: 16 }}>
           Drivers see only backend-authorized assignments. Accept dispatch, navigate to site, and
           upload after-cleanup photographic proof.
         </p>
 
         <div className="safai-split">
-          <div className="safai-list">
+          <div
+            id="driver-assignments-panel"
+            className="safai-list"
+            role="tabpanel"
+            aria-labelledby={`driver-filter-tab-${filterMode.toLowerCase()}`}
+          >
             {visibleAssignments.length === 0 ? (
-              <div className="safai-card">No incidents in this queue.</div>
+              <div className="safai-card" role="status">
+                No assignments match the selected status filter.
+              </div>
             ) : (
               visibleAssignments.map((incident) => (
                 <button
