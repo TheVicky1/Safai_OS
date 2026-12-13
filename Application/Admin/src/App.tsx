@@ -31,7 +31,7 @@ type AdminTab = 'queue' | 'audits' | 'governance';
 type AdminScope = Extract<UserRole, 'VIEWER' | 'ADMIN' | 'SUPERADMIN'>;
 
 export function exportAuditLogsCsv(logs: AuditLogEntry[]): string {
-  const headers=['Action','Entity','Transition','Role','Timestamp (IST)'];
+  const headers = ['Action', 'Entity', 'Transition', 'Role', 'Timestamp (IST)'];
   return headers.join(',') + '\n' + logs.map((log) => [
     log.action,
     log.entity_id,
@@ -42,21 +42,21 @@ export function exportAuditLogsCsv(logs: AuditLogEntry[]): string {
 }
 export function escapeCsvCell(value: string): string {
   if (
-  value.startsWith('=') ||
-  value.startsWith('+') ||
-  value.startsWith('-') ||
-  value.startsWith('@')
-) {
-  value = "'" + value;
-}
-if (
-  value.includes(',') ||
-  value.includes('"') ||
-  value.includes('\n') ||
-  value.includes('\r')
-) {
-  return `"${value.replace(/"/g, '""')}"`;
-}
+    value.startsWith('=') ||
+    value.startsWith('+') ||
+    value.startsWith('-') ||
+    value.startsWith('@')
+  ) {
+    value = "'" + value;
+  }
+  if (
+    value.includes(',') ||
+    value.includes('"') ||
+    value.includes('\n') ||
+    value.includes('\r')
+  ) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
   return value;
 }
 export function App() {
@@ -112,20 +112,21 @@ export function App() {
       null,
     [filteredIncidents, selectedId]
   );
-function handleExportCSV() {
-  const csvContent = exportAuditLogsCsv(auditLogs);
-  const blob = new Blob([csvContent], {
-    type: 'text/csv;charset=utf-8'
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', 'audit_logs.csv');
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+  // Release the temporary URL after the browser starts the download.
+  function handleExportCSV() {
+    const csvContent = exportAuditLogsCsv(auditLogs);
+    const blob = new Blob([csvContent], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'audit_logs.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function appendAudit(
     action: string,
     entityId: string,
@@ -159,18 +160,18 @@ function handleExportCSV() {
       prev.map((item) =>
         item.id === incidentId
           ? {
-              ...item,
+            ...item,
+            status: 'ASSIGNED',
+            updated_at: now,
+            active_assignment: {
+              id: `asg-${Date.now()}`,
+              incident_id: incidentId,
+              driver_id: DEMO_DRIVER_ID,
+              driver_name: 'Ramesh Kumar (Unit MH-01)',
               status: 'ASSIGNED',
-              updated_at: now,
-              active_assignment: {
-                id: `asg-${Date.now()}`,
-                incident_id: incidentId,
-                driver_id: DEMO_DRIVER_ID,
-                driver_name: 'Ramesh Kumar (Unit MH-01)',
-                status: 'ASSIGNED',
-                assigned_at: now,
-              },
-            }
+              assigned_at: now,
+            },
+          }
           : item
       )
     );
@@ -216,11 +217,11 @@ function handleExportCSV() {
       prev.map((item) =>
         item.id === incidentId
           ? {
-              ...item,
-              status: 'RESOLUTION_REQUIRED',
-              rejection_reason: reason,
-              updated_at: now,
-            }
+            ...item,
+            status: 'RESOLUTION_REQUIRED',
+            rejection_reason: reason,
+            updated_at: now,
+          }
           : item
       )
     );
@@ -371,9 +372,8 @@ function handleExportCSV() {
                   <button
                     key={incident.id}
                     type="button"
-                    className={`safai-list-item ${
-                      selectedIncident?.id === incident.id ? 'selected' : ''
-                    }`}
+                    className={`safai-list-item ${selectedIncident?.id === incident.id ? 'selected' : ''
+                      }`}
                     onClick={() => setSelectedId(incident.id)}
                   >
                     <div
@@ -466,51 +466,51 @@ function handleExportCSV() {
 
                 {(selectedIncident.status === 'AWAITING_CITIZEN_VERIFICATION' ||
                   selectedIncident.status === 'AWAITING_ADMIN_REVIEW') && (
-                  <div className="safai-card-muted" style={{ marginTop: 14 }}>
-                    <strong>Verification Review</strong>
-                    {selectedIncident.cleanup_evidence && (
-                      <p style={{ margin: '6px 0 12px' }}>
-                        {selectedIncident.cleanup_evidence.statement}
-                      </p>
-                    )}
-                    <div className="safai-field">
-                      <label className="safai-label" htmlFor={`reject-${selectedIncident.id}`}>
-                        Rejection Reason (Required if rejecting)
-                      </label>
-                      <input
-                        id={`reject-${selectedIncident.id}`}
-                        className="safai-input"
-                        value={rejectionReasons[selectedIncident.id] ?? ''}
-                        onChange={(e) =>
-                          setRejectionReasons((prev) => ({
-                            ...prev,
-                            [selectedIncident.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Specify missing evidence or incomplete cleanup"
-                        disabled={!canOperate}
-                      />
+                    <div className="safai-card-muted" style={{ marginTop: 14 }}>
+                      <strong>Verification Review</strong>
+                      {selectedIncident.cleanup_evidence && (
+                        <p style={{ margin: '6px 0 12px' }}>
+                          {selectedIncident.cleanup_evidence.statement}
+                        </p>
+                      )}
+                      <div className="safai-field">
+                        <label className="safai-label" htmlFor={`reject-${selectedIncident.id}`}>
+                          Rejection Reason (Required if rejecting)
+                        </label>
+                        <input
+                          id={`reject-${selectedIncident.id}`}
+                          className="safai-input"
+                          value={rejectionReasons[selectedIncident.id] ?? ''}
+                          onChange={(e) =>
+                            setRejectionReasons((prev) => ({
+                              ...prev,
+                              [selectedIncident.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Specify missing evidence or incomplete cleanup"
+                          disabled={!canOperate}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="safai-btn safai-btn--primary"
+                          disabled={!canOperate}
+                          onClick={() => handleAdminApprove(selectedIncident.id)}
+                        >
+                          <CheckCircle2 size={15} /> Admin Approve & Close
+                        </button>
+                        <button
+                          type="button"
+                          className="safai-btn safai-btn--danger"
+                          disabled={!canOperate}
+                          onClick={() => handleAdminReject(selectedIncident.id)}
+                        >
+                          <XCircle size={15} /> Reject Evidence
+                        </button>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="safai-btn safai-btn--primary"
-                        disabled={!canOperate}
-                        onClick={() => handleAdminApprove(selectedIncident.id)}
-                      >
-                        <CheckCircle2 size={15} /> Admin Approve & Close
-                      </button>
-                      <button
-                        type="button"
-                        className="safai-btn safai-btn--danger"
-                        disabled={!canOperate}
-                        onClick={() => handleAdminReject(selectedIncident.id)}
-                      >
-                        <XCircle size={15} /> Reject Evidence
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  )}
 
                 {selectedIncident.rejection_reason && (
                   <p className="safai-muted" style={{ marginTop: 10 }}>
@@ -525,27 +525,27 @@ function handleExportCSV() {
 
       {activeTab === 'audits' && (
         <section className="safai-card" aria-labelledby="audit-heading">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12
-          }}
-        >
-          <h1 id="audit-heading" className="safai-section-title">
-            Immutable Audit Trail
-          </h1>
-
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="safai-btn safai-btn--primary"
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12
+            }}
           >
-            <Download size={16} aria-hidden="true" />
-            Export CSV
-          </button>
-        </div>
+            <h1 id="audit-heading" className="safai-section-title">
+              Immutable Audit Trail
+            </h1>
+
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="safai-btn safai-btn--primary"
+            >
+              <Download size={16} aria-hidden="true" />
+              Export CSV
+            </button>
+          </div>
           <p className="safai-muted">
             Append-only record of actor identity, role scope, and incident state transitions.
           </p>
