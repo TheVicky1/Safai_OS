@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardList,
+  Download,
   History,
   MapPin,
   Search,
@@ -29,6 +30,35 @@ import {
 type AdminTab = 'queue' | 'audits' | 'governance';
 type AdminScope = Extract<UserRole, 'VIEWER' | 'ADMIN' | 'SUPERADMIN'>;
 
+export function exportAuditLogsCsv(logs: AuditLogEntry[]): string {
+  const headers=['Action','Entity','Transition','Role','Timestamp (IST)'];
+  return headers.join(',') + '\n' + logs.map((log) => [
+    log.action,
+    log.entity_id,
+    `${log.before_status ?? 'N/A'} → ${log.after_status ?? 'N/A'}`,
+    log.actor_role,
+    formatIstTimestamp(log.created_at)
+  ].map(escapeCsvCell).join(',')).join('\n');
+}
+export function escapeCsvCell(value: string): string {
+  if (
+  value.startsWith('=') ||
+  value.startsWith('+') ||
+  value.startsWith('-') ||
+  value.startsWith('@')
+) {
+  value = "'" + value;
+}
+if (
+  value.includes(',') ||
+  value.includes('"') ||
+  value.includes('\n') ||
+  value.includes('\r')
+) {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+  return value;
+}
 export function App() {
   const [activeTab, setActiveTab] = useState<AdminTab>('queue');
   const [roleScope, setRoleScope] = useState<AdminScope>('ADMIN');
@@ -82,7 +112,20 @@ export function App() {
       null,
     [filteredIncidents, selectedId]
   );
-
+function handleExportCSV() {
+  const csvContent = exportAuditLogsCsv(auditLogs);
+  const blob = new Blob([csvContent], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', 'audit_logs.csv');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
   function appendAudit(
     action: string,
     entityId: string,
@@ -482,9 +525,27 @@ export function App() {
 
       {activeTab === 'audits' && (
         <section className="safai-card" aria-labelledby="audit-heading">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12
+          }}
+        >
           <h1 id="audit-heading" className="safai-section-title">
             Immutable Audit Trail
           </h1>
+
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="safai-btn safai-btn--primary"
+          >
+            <Download size={16} aria-hidden="true" />
+            Export CSV
+          </button>
+        </div>
           <p className="safai-muted">
             Append-only record of actor identity, role scope, and incident state transitions.
           </p>
