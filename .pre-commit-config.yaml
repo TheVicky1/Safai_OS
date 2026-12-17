@@ -1,0 +1,47 @@
+# SafaiOS contributor pre-commit configuration
+# Install locally with: pip install pre-commit && pre-commit install
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+
+  - repo: https://github.com/psf/black
+    rev: 24.10.0
+    hooks:
+      - id: black
+        files: ^Application/Backend/.*\.py$
+
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.1.1
+    hooks:
+      - id: flake8
+        files: ^Application/Backend/.*\.py$
+        args:
+          - --config=Application/Backend/.flake8
+
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: Secret scanner
+        entry: node scripts/secret-scan.mjs
+        language: system
+        pass_filenames: false
+
+      - id: check-links
+        name: Markdown link checker
+        entry: node scripts/check-links.mjs
+        language: system
+        pass_filenames: false
+        files: \.md$
+
+      - id: check-dashes
+        name: Single-dash style check
+        entry: node scripts/check-dashes.mjs
+        language: system
+        pass_filenames: true
+        types: [text]
