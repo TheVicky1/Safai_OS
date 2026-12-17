@@ -2,6 +2,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from fastapi import Request
 
 from Application.Backend.app.commands import CommandService
 from Application.Backend.app.config import Settings
@@ -376,3 +377,34 @@ async def test_incident_timeline_authorization_and_chronology(
     assert roles_by_action["incident.draft_created"] == "CITIZEN"
     assert roles_by_action["incident.driver_assigned"] == "ADMIN"
     assert roles_by_action["cleanup_evidence.submitted"] == "DRIVER"
+
+
+@pytest.mark.anyio
+async def test_request_limit() -> None:
+    from Application.Backend.app.main import SECURITY_HEADERS, create_app
+
+    app = create_app(settings=Settings(max_request_body_bytes=1024))
+    calls = []
+
+    @app.post("/echo-limit")
+    async def echo(request: Request) -> dict:
+        calls.append(True)
+        return {"size": len(await request.body())}
+
+    async def chunks(extra: int):
+        yield b"a" * 512
+        yield b"b" * (512 + extra)
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        for data in (b"x" * 1025, chunks(1)):
+            response = await c.post("/echo-limit", content=data)
+            assert response.status_code == 413
+            payload = response.json()
+            assert payload["error"] == {"code": "413", "message": payload["detail"]}
+            for key, value in SECURITY_HEADERS:
+                assert response.headers[key] == value
+        assert not calls
+        response = await c.post("/echo-limit", content=chunks(0))
+        assert response.json() == {"size": 1024}
+        assert calls == [True]

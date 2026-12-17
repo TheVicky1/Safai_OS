@@ -7,7 +7,6 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_WEIGHTS = (
     REPOSITORY_ROOT
@@ -50,6 +49,7 @@ class Settings(BaseSettings):
     )
 
     app_version: str = "0.1.0"
+    max_request_body_bytes: int = Field(default=12 * 1024 * 1024, ge=1024)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:5173",
