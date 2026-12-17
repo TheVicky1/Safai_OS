@@ -87,12 +87,18 @@ def filter_degenerate_boxes(
     for pred in predictions:
         width = pred.box.width
         height = pred.box.height
-        if width <= 0.0 or height <= 0.0:
+        if (
+            not math.isfinite(width)
+            or not math.isfinite(height)
+            or width <= 0.0
+            or height <= 0.0
+        ):
             continue
-        if pred.box.area < min_area:
+        area = pred.box.area
+        if not math.isfinite(area) or area < min_area:
             continue
         aspect_ratio = max(width / height, height / width)
-        if aspect_ratio > max_aspect_ratio:
+        if not math.isfinite(aspect_ratio) or aspect_ratio > max_aspect_ratio:
             continue
         filtered.append(pred)
     return filtered

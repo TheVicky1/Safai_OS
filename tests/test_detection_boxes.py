@@ -97,6 +97,13 @@ def test_filter_degenerate_boxes_rejects_zero_dimension_boxes():
     assert result == [valid]
 
 
+def test_filter_degenerate_boxes_rejects_non_finite_dimensions():
+    inf_box = _make_pred(0.0, 0.0, math.inf, math.inf, class_id=1)
+    nan_box = _make_pred(0.0, 0.0, math.nan, 10.0, class_id=2)
+    valid = _make_pred(0.0, 0.0, 10.0, 10.0, class_id=3)
+    assert filter_degenerate_boxes([inf_box, nan_box, valid]) == [valid]
+
+
 def test_filter_degenerate_boxes_empty_input():
     assert filter_degenerate_boxes([]) == []
 
