@@ -102,6 +102,77 @@ The application layer leverages **Supabase PostgreSQL** with comprehensive Row L
    - Anti-tamper rules prevent drivers or performers from verifying their own work.
    - Once verified, the database trigger issues Safai Coins to the citizen wallet through an append-only ledger transaction.
 
+### 4.1 End-to-End Lifecycle Sequence Diagrams
+
+#### Citizen Draft, E002 Analysis, and Advisory Duplicate Check
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Citizen
+  participant API as FastAPI Backend
+  participant E002 as E002 YOLO11s Detector
+  participant DB as PostgreSQL and Supabase
+
+  Citizen->>API: Create draft incident and upload geotagged photo
+  API->>DB: Store incident in DRAFT and private incident_media metadata
+  API->>E002: Run YOLO11s E002 inference at 768px
+  E002-->>API: Return bounding boxes, classes, and confidence scores
+  API->>DB: Persist immutable ai_analysis_results record
+  API-->>Citizen: Return draft summary and detections
+
+  Citizen->>API: Submit incident report
+  API->>DB: Transition DRAFT to SUBMITTED
+  API->>DB: Run spatio-temporal duplicate check and log duplicate_assessments
+  Note over API,DB: Duplicate screening is advisory only - no automated closure
+  API->>DB: Transition SUBMITTED to ADMIN_REVIEW and write audit_logs
+  API-->>Citizen: Confirm incident submitted for admin review
+```
+
+#### Driver Evidence, Verification, 7-Day Escalation, and Idempotent Coin Minting
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Admin
+  actor Driver
+  actor Citizen
+  participant API as FastAPI Backend
+  participant Worker as 7-Day Expiry Worker
+  participant DB as PostgreSQL and Supabase
+
+  Admin->>API: Assign incident to active driver
+  API->>DB: Record driver_assignments and transition to ASSIGNED
+  Driver->>API: Start cleanup and upload post-cleanup photos
+  API->>DB: Save cleanup_evidence and transition to AWAITING_CITIZEN_VERIFICATION
+  API-->>Citizen: Emit notification requesting cleanup verification
+
+  Note over API,DB: Server enforces self-verification ban - drivers cannot verify own work
+
+  alt Citizen approves cleanup within 7 days
+    Citizen->>API: Submit approval decision
+    API->>DB: Append verification_decisions and transition to CLOSED
+    API->>DB: Mint Safai Coins via idempotent safai_coin_transactions entry
+    API-->>Citizen: Confirm closure and coin credit
+  else Citizen denies cleanup
+    Citizen->>API: Submit denial decision
+    API->>DB: Append verification_decisions and transition to AWAITING_ADMIN_REVIEW
+  else No citizen response after 7 days
+    Worker->>DB: Sweep expired AWAITING_CITIZEN_VERIFICATION incidents
+    Worker->>DB: Escalate to AWAITING_ADMIN_REVIEW and log audit_logs
+  end
+
+  opt Escalated to AWAITING_ADMIN_REVIEW
+    Admin->>API: Review cleanup evidence and submit decision
+    alt Admin approves
+      API->>DB: Append verification_decisions and transition to CLOSED
+      API->>DB: Mint Safai Coins via idempotent safai_coin_transactions entry
+    else Admin rejects
+      API->>DB: Transition to RESOLUTION_REQUIRED for rework or reassignment
+    end
+  end
+```
+
 ---
 
 ## 5. Technology Stack Summary
