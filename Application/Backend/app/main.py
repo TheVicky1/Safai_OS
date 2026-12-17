@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
+import anyio
 from fastapi import (
     Depends,
     FastAPI,
@@ -64,6 +65,9 @@ SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
 )
 
 
+BODY_READ_TIMEOUT_SECONDS = 60
+
+
 class RequestBodyLimitMiddleware:
     """Check the actual body before any endpoint can perform side effects."""
 
@@ -76,11 +80,15 @@ class RequestBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
-        async def reject() -> None:
-            detail = "Request body too large"
+        async def reject(
+            code: int = 413, detail: str = "Request body too large"
+        ) -> None:
             response = JSONResponse(
-                status_code=413,
-                content={"detail": detail, "error": {"code": "413", "message": detail}},
+                status_code=code,
+                content={
+                    "detail": detail,
+                    "error": {"code": str(code), "message": detail},
+                },
             )
             await response(scope, receive, send)
 
@@ -93,17 +101,24 @@ class RequestBodyLimitMiddleware:
 
         # Bound the buffer even for streamed or understated Content-Length.
         body: bytearray | None = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(body) + len(chunk) > self.limit:
-                await reject()
-                return
-            body.extend(chunk)
-            if not message.get("more_body", False):
-                break
+        with anyio.move_on_after(BODY_READ_TIMEOUT_SECONDS) as deadline:
+            while True:
+                message = await receive()
+                if message["type"] == "http.disconnect":
+                    return
+                chunk = message.get("body", b"")
+                oversized = len(body) + len(chunk) > self.limit
+                if oversized:
+                    break
+                body.extend(chunk)
+                if not message.get("more_body", False):
+                    break
+        if deadline.cancel_called:
+            await reject(408, "Request body read timed out")
+            return
+        if oversized:
+            await reject()
+            return
 
         async def replay() -> Message:
             nonlocal body

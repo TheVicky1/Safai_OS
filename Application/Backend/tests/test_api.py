@@ -1,5 +1,6 @@
 from uuid import UUID, uuid4
 
+import anyio
 import httpx
 import pytest
 from fastapi import Request
@@ -408,3 +409,24 @@ async def test_request_limit() -> None:
         response = await c.post("/echo-limit", content=chunks(0))
         assert response.json() == {"size": 1024}
         assert calls == [True]
+
+
+@pytest.mark.anyio
+async def test_request_read_deadline(monkeypatch) -> None:
+    from Application.Backend.app import main
+
+    monkeypatch.setattr(main, "BODY_READ_TIMEOUT_SECONDS", 0.02, raising=False)
+    app = main.create_app(settings=Settings())
+
+    async def slow_body():
+        yield b"a"
+        await anyio.sleep(0.1)
+        yield b"b"
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        response = await c.request("GET", "/health", content=slow_body())
+        assert response.status_code == 408
+        assert response.json()["error"]["code"] == "408"
+        for key, value in main.SECURITY_HEADERS:
+            assert response.headers[key] == value

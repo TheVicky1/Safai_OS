@@ -168,3 +168,4 @@ The backend limits each HTTP request body to 12 MiB by default. Set
 `MAX_REQUEST_BODY_BYTES` to change the limit (minimum 1024 bytes).
 Multipart framing counts toward the total. Requests above the limit receive
 HTTP 413 before the endpoint runs, including requests without a declared length.
+The server allows 60 seconds to receive the whole body and returns HTTP 408 on timeout.
