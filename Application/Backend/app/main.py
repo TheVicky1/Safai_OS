@@ -101,6 +101,7 @@ class RequestBodyLimitMiddleware:
 
         # Bound the buffer even for streamed or understated Content-Length.
         body: bytearray | None = bytearray()
+        oversized = False
         with anyio.move_on_after(BODY_READ_TIMEOUT_SECONDS) as deadline:
             while True:
                 message = await receive()
