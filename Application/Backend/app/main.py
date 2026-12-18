@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
+import anyio
 from fastapi import (
     Depends,
     FastAPI,
@@ -62,6 +63,73 @@ SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
 )
+
+
+BODY_READ_TIMEOUT_SECONDS = 60
+
+
+class RequestBodyLimitMiddleware:
+    """Check the actual body before any endpoint can perform side effects."""
+
+    def __init__(self, app: ASGIApp, limit: int) -> None:
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def reject(
+            code: int = 413, detail: str = "Request body too large"
+        ) -> None:
+            response = JSONResponse(
+                status_code=code,
+                content={
+                    "detail": detail,
+                    "error": {"code": str(code), "message": detail},
+                },
+            )
+            await response(scope, receive, send)
+
+        for name, value in scope["headers"]:
+            if name.lower() == b"content-length" and value.isdigit():
+                digits = value.lstrip(b"0") or b"0"
+                if len(digits) > len(str(self.limit)) or int(digits) > self.limit:
+                    await reject()
+                    return
+
+        # Bound the buffer even for streamed or understated Content-Length.
+        body: bytearray | None = bytearray()
+        oversized = False
+        with anyio.move_on_after(BODY_READ_TIMEOUT_SECONDS) as deadline:
+            while True:
+                message = await receive()
+                if message["type"] == "http.disconnect":
+                    return
+                chunk = message.get("body", b"")
+                oversized = len(body) + len(chunk) > self.limit
+                if oversized:
+                    break
+                body.extend(chunk)
+                if not message.get("more_body", False):
+                    break
+        if deadline.cancel_called:
+            await reject(408, "Request body read timed out")
+            return
+        if oversized:
+            await reject()
+            return
+
+        async def replay() -> Message:
+            nonlocal body
+            if body is None:
+                return await receive()
+            data = bytes(body)
+            body = None
+            return {"type": "http.request", "body": data, "more_body": False}
+
+        await self.app(scope, replay, send)
 
 
 class SecurityHeadersMiddleware:
@@ -141,6 +209,7 @@ def create_app(
     app.state.commands = commands
     app.state.expiry_worker = expiry_worker
     app.state.started = started
+    app.add_middleware(RequestBodyLimitMiddleware, limit=runtime.max_request_body_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=runtime.cors_origins,
