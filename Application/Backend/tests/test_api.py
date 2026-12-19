@@ -1,7 +1,9 @@
 from uuid import UUID, uuid4
 
+import anyio
 import httpx
 import pytest
+from fastapi import Request
 
 from Application.Backend.app.commands import CommandService
 from Application.Backend.app.config import Settings
@@ -422,6 +424,58 @@ async def test_notifications_actor_isolation_and_read_transition(
     after = await client.get("/notifications/me", headers=auth("citizen"))
     assert after.status_code == 200
     assert after.json()[0]["read_at"] is not None
+
+
+@pytest.mark.anyio
+async def test_request_limit() -> None:
+    from Application.Backend.app.main import SECURITY_HEADERS, create_app
+
+    app = create_app(settings=Settings(max_request_body_bytes=1024))
+    calls = []
+
+    @app.post("/echo-limit")
+    async def echo(request: Request) -> dict:
+        calls.append(True)
+        return {"size": len(await request.body())}
+
+    async def chunks(extra: int):
+        yield b"a" * 512
+        yield b"b" * (512 + extra)
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        for data in (b"x" * 1025, chunks(1)):
+            response = await c.post("/echo-limit", content=data)
+            assert response.status_code == 413
+            payload = response.json()
+            assert payload["error"] == {"code": "413", "message": payload["detail"]}
+            for key, value in SECURITY_HEADERS:
+                assert response.headers[key] == value
+        assert not calls
+        response = await c.post("/echo-limit", content=chunks(0))
+        assert response.json() == {"size": 1024}
+        assert calls == [True]
+
+
+@pytest.mark.anyio
+async def test_request_read_deadline(monkeypatch) -> None:
+    from Application.Backend.app import main
+
+    monkeypatch.setattr(main, "BODY_READ_TIMEOUT_SECONDS", 0.02, raising=False)
+    app = main.create_app(settings=Settings())
+
+    async def slow_body():
+        yield b"a"
+        await anyio.sleep(0.1)
+        yield b"b"
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        response = await c.request("GET", "/health", content=slow_body())
+        assert response.status_code == 408
+        assert response.json()["error"]["code"] == "408"
+        for key, value in main.SECURITY_HEADERS:
+            assert response.headers[key] == value
 
 
 @pytest.mark.anyio
