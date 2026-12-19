@@ -7,3 +7,4 @@ export * from './components/StatCard';
 export * from './components/LifecycleStepper';
 export * from './components/DetectionPreview';
 export * from './components/AppShell';
+export * from './components/ConfirmModal';
