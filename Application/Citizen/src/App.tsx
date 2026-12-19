@@ -113,14 +113,19 @@ export function App() {
   const [displayName, setDisplayName] = useState('Aarav Sharma');
   const [wardPreference, setWardPreference] = useState('G/North Ward');
 
-  const awaitingVerificationCount = useMemo(
-    () =>
-      incidents.filter((item) => item.status === 'AWAITING_CITIZEN_VERIFICATION').length,
-    [incidents]
-  );
-
-  const closedCount = useMemo(
-    () => incidents.filter((item) => item.status === 'CLOSED').length,
+  const incidentCounts = useMemo(
+    () => ({
+      ALL: incidents.length,
+      TO_VERIFY: incidents.filter(
+        (item) => item.status === 'AWAITING_CITIZEN_VERIFICATION'
+      ).length,
+      ACTIVE: incidents.filter(
+        (item) =>
+          item.status !== 'CLOSED' &&
+          item.status !== 'AWAITING_CITIZEN_VERIFICATION'
+      ).length,
+      CLOSED: incidents.filter((item) => item.status === 'CLOSED').length,
+    }),
     [incidents]
   );
 
@@ -367,14 +372,14 @@ export function App() {
         />
         <StatCard
           label="Awaiting Verification"
-          value={awaitingVerificationCount}
+          value={incidentCounts.TO_VERIFY}
           subtitle="7-day verification window"
           accent="warning"
           icon={<CheckCircle2 size={16} />}
         />
         <StatCard
           label="Closed & Verified"
-          value={closedCount}
+          value={incidentCounts.CLOSED}
           subtitle="Dual-actor confirmed"
           accent="emerald"
           icon={<Sparkles size={16} />}
@@ -419,6 +424,25 @@ export function App() {
                   onClick={() => setFilterMode(key)}
                 >
                   {label}
+                  <span
+                    aria-label={`${incidentCounts[key]} reports`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minWidth: 20,
+                      height: 20,
+                      marginLeft: 6,
+                      padding: '0 5px',
+                      borderRadius: 999,
+                      background: 'rgba(128, 128, 128, 0.16)',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {incidentCounts[key]}
+                  </span>
                 </button>
               ))}
             </div>

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -18,6 +19,16 @@ afterEach(() => {
 function openReportForm() {
   render(<App />);
   fireEvent.click(screen.getAllByRole('button', { name: /Report Waste/i })[0]);
+}
+
+function getFilterCount(label: string): number {
+  const button = screen.getByRole('button', {
+    name: new RegExp(`^${label}`, 'i'),
+  });
+
+  const badge = button.querySelector('span');
+
+  return Number(badge?.textContent);
 }
 
 describe('SafaiOS Citizen Platform', () => {
@@ -51,6 +62,36 @@ describe('SafaiOS Citizen Platform', () => {
     fireEvent.click(screen.getByRole('button', { name: /Submit Incident Report/i }));
 
     expect(screen.getAllByText('Overflowing bin near Station Road').length).toBeGreaterThan(0);
+  });
+
+  it('updates the In Progress count when a new report is created', () => {
+    render(<App />);
+
+    const initialCount = getFilterCount('In Progress');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Report Waste/i })[0]);
+
+    fireEvent.change(screen.getByLabelText(/Incident Title/i), {
+      target: { value: 'New count test report' },
+    });
+
+    fireEvent.change(screen.getByLabelText(/Description/i), {
+      target: { value: 'Testing incident count updates' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit Incident Report/i }));
+
+    expect(getFilterCount('In Progress')).toBe(initialCount + 1);
+  });
+
+  it('updates the Closed count when a report is approved', () => {
+    render(<App />);
+
+    const initialCount = getFilterCount('Closed');
+
+    fireEvent.click(screen.getByRole('button', { name: /Approve Cleanup/i }));
+
+    expect(getFilterCount('Closed')).toBe(initialCount + 1);
   });
 
   it('fills coordinates when GPS location is successfully retrieved', () => {
@@ -130,6 +171,7 @@ describe('SafaiOS Citizen Platform', () => {
 
     expect(screen.queryByText('Invalid location report')).toBeNull();
   });
+
   it('accepts zero latitude and longitude when submitting a report', () => {
     openReportForm();
 
