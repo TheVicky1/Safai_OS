@@ -413,6 +413,13 @@ class CommandService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="notification not found",
             )
+        self._audit(
+            actor,
+            "notification.read",
+            "notifications",
+            record.id,
+            None,
+        )
         return record
 
     def audits(self, actor: Actor) -> list[AuditRecord]:
