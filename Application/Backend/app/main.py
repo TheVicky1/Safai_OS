@@ -45,6 +45,7 @@ from .models import (
     AssignmentCreate,
     DraftCreate,
     EvidenceCreate,
+    EvidenceRecord,
     LifecycleStatus,
     OperationalMetricsSummary,
     SignedUploadRequest,
@@ -394,6 +395,14 @@ def create_app(
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ):
         return command.start_assignment(actor, incident_id, idempotency_key)
+
+    @app.get("/incidents/{incident_id}/evidence", response_model=list[EvidenceRecord])
+    async def incident_evidence(
+        incident_id: UUID,
+        actor: Annotated[Actor, Depends(current_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ):
+        return command.get_incident_evidence(actor, incident_id)
 
     @app.post("/incidents/{incident_id}/evidence")
     async def evidence(

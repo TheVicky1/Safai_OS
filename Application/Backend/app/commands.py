@@ -530,6 +530,36 @@ class CommandService:
             )
         )
 
+    def get_incident_evidence(
+        self, actor: Actor, incident_id: UUID
+    ) -> list[EvidenceRecord]:
+        incident = next(
+            (item for item in self.visible_incidents(actor) if item.id == incident_id),
+            None,
+        )
+        if incident is None and "DRIVER" in actor.roles:
+            # Allow the assigned driver to inspect evidence they submitted
+            # after the assignment transitions to COMPLETED.
+            allowed_statuses = {
+                "ASSIGNED",
+                "ACCEPTED",
+                "EN_ROUTE",
+                "IN_PROGRESS",
+                "COMPLETED",
+            }
+            assigned = any(
+                item.driver_id == actor.actor_id and item.status in allowed_statuses
+                for item in self.repository.list_assignments(incident_id)
+            )
+            if assigned:
+                incident = self.repository.get_incident(incident_id)
+        if incident is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="incident not found",
+            )
+        return self.repository.list_evidence(incident_id)
+
     def get_incident_timeline(
         self, actor: Actor, incident_id: UUID
     ) -> list[TimelineEvent]:
