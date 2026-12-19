@@ -16,6 +16,7 @@ from .models import (
     DuplicateAssessmentRecord,
     EvidenceRecord,
     IncidentRecord,
+    NotificationRecord,
     VerificationRecord,
 )
 
@@ -57,6 +58,12 @@ class Repository(Protocol):
         self, actor_id: UUID, action: str, key: str | None, value: object
     ) -> object | None: ...
 
+    def list_notifications(self, user_id: UUID) -> list[NotificationRecord]: ...
+
+    def mark_notification_read(
+        self, user_id: UUID, notification_id: UUID
+    ) -> NotificationRecord | None: ...
+
 
 class InMemoryRepository:
     """Offline repository used only by tests and local development scaffolding."""
@@ -71,6 +78,7 @@ class InMemoryRepository:
         self.ledger: dict[UUID, list[dict[str, object]]] = defaultdict(list)
         self.rewarded_incidents: set[UUID] = set()
         self.idempotency: dict[tuple[UUID, str, str], object] = {}
+        self.notifications: dict[UUID, NotificationRecord] = {}
 
     def get_incident(self, incident_id: UUID) -> IncidentRecord | None:
         return self.incidents.get(incident_id)
@@ -184,6 +192,26 @@ class InMemoryRepository:
             return previous
         self.idempotency[token] = value
         return None
+
+    def save_notification(self, notification: NotificationRecord) -> None:
+        self.notifications[notification.id] = notification
+
+    def list_notifications(self, user_id: UUID) -> list[NotificationRecord]:
+        return sorted(
+            (n for n in self.notifications.values() if n.user_id == user_id),
+            key=lambda item: item.created_at,
+            reverse=True,
+        )
+
+    def mark_notification_read(
+        self, user_id: UUID, notification_id: UUID
+    ) -> NotificationRecord | None:
+        record = self.notifications.get(notification_id)
+        if record is None or record.user_id != user_id:
+            return None
+        if record.read_at is None:
+            record.read_at = datetime.utcnow()
+        return record
 
 
 class UnavailableRepository:
@@ -613,3 +641,53 @@ class SupabaseRepository:
         # Durable idempotency uses the unique ledger key; other commands are
         # state-idempotent.
         return None
+
+    @staticmethod
+    def _to_notification(row: dict[str, object]) -> NotificationRecord:
+        return NotificationRecord(
+            id=UUID(str(row["id"])),
+            user_id=UUID(str(row["user_id"])),
+            incident_id=(
+                UUID(str(row["incident_id"]))
+                if row.get("incident_id") is not None
+                else None
+            ),
+            title=str(row["title"]),
+            body=str(row["body"]),
+            read_at=(
+                datetime.fromisoformat(str(row["read_at"]))
+                if row.get("read_at") is not None
+                else None
+            ),
+            created_at=datetime.fromisoformat(str(row["created_at"])),
+        )
+
+    def list_notifications(self, user_id: UUID) -> list[NotificationRecord]:
+        rows = self._request(
+            "GET",
+            "notifications",
+            params={
+                "user_id": f"eq.{user_id}",
+                "select": "*",
+                "order": "created_at.desc",
+            },
+        )
+        return [self._to_notification(row) for row in rows]
+
+    def mark_notification_read(
+        self, user_id: UUID, notification_id: UUID
+    ) -> NotificationRecord | None:
+        now = datetime.utcnow().isoformat()
+        rows = self._request(
+            "PATCH",
+            "notifications",
+            params={
+                "id": f"eq.{notification_id}",
+                "user_id": f"eq.{user_id}",
+                "select": "*",
+            },
+            json={"read_at": now},
+        )
+        if not rows:
+            return None
+        return self._to_notification(rows[0])

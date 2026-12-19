@@ -199,3 +199,13 @@ class OperationalMetricsSummary(StrictModel):
     awaiting_admin_review: int = Field(default=0, ge=0)
     resolution_required: int = Field(default=0, ge=0)
     closed: int = Field(default=0, ge=0)
+
+
+class NotificationRecord(StrictModel):
+    id: UUID = Field(default_factory=uuid4)
+    user_id: UUID
+    incident_id: UUID | None = None
+    title: str
+    body: str
+    read_at: datetime | None = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)

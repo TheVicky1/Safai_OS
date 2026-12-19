@@ -376,3 +376,49 @@ async def test_incident_timeline_authorization_and_chronology(
     assert roles_by_action["incident.draft_created"] == "CITIZEN"
     assert roles_by_action["incident.driver_assigned"] == "ADMIN"
     assert roles_by_action["cleanup_evidence.submitted"] == "DRIVER"
+
+
+@pytest.mark.anyio
+async def test_notifications_actor_isolation_and_read_transition(
+    client: httpx.AsyncClient, repository
+) -> None:
+    from Application.Backend.app.models import NotificationRecord
+
+    citizen_note = NotificationRecord(
+        user_id=IDS["citizen"],
+        title="Cleanup submitted",
+        body="Driver uploaded cleanup evidence.",
+    )
+    driver_note = NotificationRecord(
+        user_id=IDS["driver"],
+        title="New assignment",
+        body="You were assigned an incident.",
+    )
+    repository.save_notification(citizen_note)
+    repository.save_notification(driver_note)
+
+    # Actor isolation: citizen sees only their own notification
+    res = await client.get("/notifications/me", headers=auth("citizen"))
+    assert res.status_code == 200
+    items = res.json()
+    assert [item["id"] for item in items] == [str(citizen_note.id)]
+    assert items[0]["read_at"] is None
+
+    # Citizen cannot mark another user's notification as read
+    cross = await client.post(
+        f"/notifications/{driver_note.id}/read", headers=auth("citizen")
+    )
+    assert cross.status_code == 404
+
+    # Citizen marks their own notification as read
+    marked = await client.post(
+        f"/notifications/{citizen_note.id}/read", headers=auth("citizen")
+    )
+    assert marked.status_code == 200
+    assert marked.json()["id"] == str(citizen_note.id)
+    assert marked.json()["read_at"] is not None
+
+    # Subsequent GET reflects the read_at timestamp
+    after = await client.get("/notifications/me", headers=auth("citizen"))
+    assert after.status_code == 200
+    assert after.json()[0]["read_at"] is not None
