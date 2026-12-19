@@ -106,6 +106,20 @@ node scripts/secret-scan.mjs
 node scripts/check-links.mjs
 ```
 
+### 4.1 Pre-Commit Hooks
+
+To run formatting (`black`, `flake8`), whitespace checks, secret scanning (`scripts/secret-scan.mjs`), markdown link verification (`scripts/check-links.mjs`), and single-dash style checks (`scripts/check-dashes.mjs`) automatically before each commit:
+
+```bash
+pip install pre-commit && pre-commit install
+```
+
+You can also run all configured hooks manually against staged or tracked files:
+
+```bash
+pre-commit run --all-files
+```
+
 ---
 
 ## 5. Contribution Guidelines
