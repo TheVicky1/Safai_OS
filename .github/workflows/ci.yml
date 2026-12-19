@@ -62,7 +62,7 @@ jobs:
         supabase start
         supabase db reset
         supabase test db
-        supabase db lint --level error --fail-on error
+        supabase db lint --schema public --level error --fail-on error
 
     - name: Run repository secret and credential scan
       run: |
