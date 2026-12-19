@@ -14,6 +14,7 @@ from .models import (
     DetectionResponse,
     EvidenceRecord,
     IncidentRecord,
+    NotificationRecord,
     OperationalMetricsSummary,
     TimelineEvent,
     VerificationRecord,
@@ -376,6 +377,22 @@ class CommandService:
 
     def ledger(self, actor: Actor) -> list[dict[str, object]]:
         return self.repository.ledger_for(actor.actor_id)
+
+    def list_notifications(self, actor: Actor) -> list[NotificationRecord]:
+        return self.repository.list_notifications(actor.actor_id)
+
+    def mark_notification_read(
+        self, actor: Actor, notification_id: UUID
+    ) -> NotificationRecord:
+        record = self.repository.mark_notification_read(
+            actor.actor_id, notification_id
+        )
+        if record is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="notification not found",
+            )
+        return record
 
     def audits(self, actor: Actor) -> list[AuditRecord]:
         if not (actor.is_admin or actor.is_viewer_only):

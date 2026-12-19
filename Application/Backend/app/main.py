@@ -43,6 +43,7 @@ from .models import (
     AssignmentCreate,
     DraftCreate,
     EvidenceCreate,
+    NotificationRecord,
     OperationalMetricsSummary,
     SignedUploadRequest,
     SignedUrlRequest,
@@ -366,6 +367,23 @@ def create_app(
         command: Annotated[CommandService, Depends(service)],
     ):
         return {"transactions": command.ledger(actor)}
+
+    @app.get("/notifications/me", response_model=list[NotificationRecord])
+    async def list_my_notifications(
+        actor: Annotated[Actor, Depends(current_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ) -> list[NotificationRecord]:
+        return command.list_notifications(actor)
+
+    @app.post(
+        "/notifications/{notification_id}/read", response_model=NotificationRecord
+    )
+    async def mark_my_notification_read(
+        notification_id: UUID,
+        actor: Annotated[Actor, Depends(require_mutation_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ) -> NotificationRecord:
+        return command.mark_notification_read(actor, notification_id)
 
     @app.get("/audit-logs")
     async def audit_logs(
