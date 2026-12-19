@@ -20,9 +20,9 @@ Before starting, install the following tools:
 
 ### Environment Variables
 
-Copy `.env.example` to `.env.local` for local development, or configure the
-equivalent variables in your deployment environment. Never commit real
-credentials or expose server-only values to browser bundles.
+Copy the repository's `.env.example` file to `Application/Backend/.env` for local backend development. Run the backend from the `Application/Backend/` directory so it can load settings from `.env` in its working directory. For deployment, configure the equivalent variables in your deployment environment or secure secret store.
+
+Never commit real credentials or expose server-only values to browser bundles.
 
 | Variable | Required | Description | Safe Default / Example |
 |---|---|---|---|
@@ -39,6 +39,7 @@ credentials or expose server-only values to browser bundles.
 **Configuration note:** The backend currently references `SUPABASE_SERVICE_ROLE_KEY`, while `.env.example` defines `SUPABASE_SECRET_KEY`. Verify this naming difference before configuring the backend with a privileged Supabase credential.
 
 ### 2.1 Clone the Repository
+
 ```bash
 git clone https://github.com/TheVicky1/Safai_OS.git
 cd Safai_OS
@@ -47,6 +48,7 @@ cd Safai_OS
 ### 2.2 Configure Python Virtual Environment
 
 #### On Windows (PowerShell):
+
 ```powershell
 # Set execution policy if script activation is restricted
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -57,12 +59,14 @@ python -m venv .venv
 ```
 
 #### On Linux / macOS:
+
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
 ### 2.3 Install Python Dependencies
+
 To avoid downloading the massive 12GB+ CUDA binary during initial setup, install the CPU PyTorch wheel first, followed by project dependencies:
 
 ```bash
@@ -84,25 +88,30 @@ pip install -e ".[dev]"
 SafaiOS includes a full local Supabase development environment with automated PostgreSQL migrations and pgTAP authorization suites.
 
 ### 3.1 Launch Supabase Containers
+
 ```bash
 # Start local containers (PostgreSQL, Storage, Auth, Studio)
 supabase start
 ```
+
 Once started, you can access the local Supabase Studio dashboard at `http://127.0.0.1:54323`.
 
 ### 3.2 Apply Database Migrations
+
 ```bash
 # Reset database and execute foundation migrations
 supabase db reset
 ```
 
 ### 3.3 Run Database pgTAP Authorization Tests
+
 ```bash
 # Execute the pgTAP test suite (24 tests)
 supabase test db
 ```
 
 ### 3.4 Run Database Linter
+
 ```bash
 # Verify schema rules and function security
 supabase db lint --level error --fail-on error
@@ -145,14 +154,18 @@ pre-commit run --all-files
 ## 5. Contribution Guidelines
 
 1. **Branching**: Create feature branches from `main` with semantic names:
+
    ```bash
    git checkout -b feat/enhance-driver-evidence-validation
    ```
+
 2. **Commit Messages**: Use conventional commit prefixes: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`.
+
 3. **Linear History**: Merge commits are prohibited on `main`. Always rebase onto upstream `main`:
+
    ```bash
    git fetch upstream
    git rebase upstream/main
    ```
-4. **Preservation Rule**: Never modify frozen ML checkpoints, dataset files, or frozen baseline parameters.
 
+4. **Preservation Rule**: Never modify frozen ML checkpoints, dataset files, or frozen baseline parameters.
