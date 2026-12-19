@@ -14,7 +14,11 @@ from .models import (
     DetectionResponse,
     EvidenceRecord,
     IncidentRecord,
+<<<<<<< HEAD
     NotificationRecord,
+=======
+    LifecycleStatus,
+>>>>>>> origin/main
     OperationalMetricsSummary,
     TimelineEvent,
     VerificationRecord,
@@ -361,19 +365,39 @@ class CommandService:
             )
         return incident
 
-    def visible_incidents(self, actor: Actor) -> list[IncidentRecord]:
+    def visible_incidents(
+        self,
+        actor: Actor,
+        lifecycle_status: LifecycleStatus | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[IncidentRecord]:
         incidents = self.repository.list_incidents()
         if actor.is_admin or actor.is_viewer_only:
-            return incidents
-        if "DRIVER" in actor.roles:
+            visible = list(incidents)
+        elif "DRIVER" in actor.roles:
             active_statuses = {"ASSIGNED", "ACCEPTED", "EN_ROUTE", "IN_PROGRESS"}
             driver_incident_ids = {
                 item.incident_id
                 for item in self.repository.list_assignments()
                 if item.driver_id == actor.actor_id and item.status in active_statuses
             }
-            return [item for item in incidents if item.id in driver_incident_ids]
-        return [item for item in incidents if item.reporter_id == actor.actor_id]
+            visible = [item for item in incidents if item.id in driver_incident_ids]
+        else:
+            visible = [item for item in incidents if item.reporter_id == actor.actor_id]
+
+        if lifecycle_status is not None:
+            visible = [
+                item for item in visible if item.lifecycle_status == lifecycle_status
+            ]
+
+        visible.sort(key=lambda item: item.created_at, reverse=True)
+
+        if limit is not None:
+            return visible[offset : offset + limit]
+        if offset > 0:
+            return visible[offset:]
+        return visible
 
     def ledger(self, actor: Actor) -> list[dict[str, object]]:
         return self.repository.ledger_for(actor.actor_id)

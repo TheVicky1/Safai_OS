@@ -422,3 +422,87 @@ async def test_notifications_actor_isolation_and_read_transition(
     after = await client.get("/notifications/me", headers=auth("citizen"))
     assert after.status_code == 200
     assert after.json()[0]["read_at"] is not None
+
+
+@pytest.mark.anyio
+async def test_list_incidents_pagination_status_filter_and_validation(
+    client: httpx.AsyncClient,
+) -> None:
+    first_id = await create_draft(client, "citizen")
+    second_id = await create_draft(client, "citizen")
+    third_id = await create_draft(client, "citizen")
+    other_citizen_id = await create_draft(client, "citizen_b")
+
+    # Submit the second incident so it transitions to ADMIN_REVIEW
+    submit_resp = await client.post(
+        f"/incidents/{second_id}/submit", headers=auth("citizen")
+    )
+    assert submit_resp.status_code == 200
+
+    # Default behavior: returns citizen's own incidents sorted by created_at desc
+    default_resp = await client.get("/incidents", headers=auth("citizen"))
+    assert default_resp.status_code == 200
+    default_items = default_resp.json()
+    default_ids = [item["id"] for item in default_items]
+    assert set(default_ids) == {str(first_id), str(second_id), str(third_id)}
+    assert str(other_citizen_id) not in default_ids
+    timestamps = [item["created_at"] for item in default_items]
+    assert timestamps == sorted(timestamps, reverse=True)
+
+    # Status filtering preserves role-based isolation
+    drafts_resp = await client.get(
+        "/incidents",
+        params={"lifecycle_status": "DRAFT"},
+        headers=auth("citizen"),
+    )
+    assert drafts_resp.status_code == 200
+    assert {item["id"] for item in drafts_resp.json()} == {
+        str(first_id),
+        str(third_id),
+    }
+
+    review_resp = await client.get(
+        "/incidents",
+        params={"lifecycle_status": "ADMIN_REVIEW"},
+        headers=auth("citizen"),
+    )
+    assert review_resp.status_code == 200
+    assert [item["id"] for item in review_resp.json()] == [str(second_id)]
+
+    # Other citizen cannot see citizen's ADMIN_REVIEW incident
+    other_review_resp = await client.get(
+        "/incidents",
+        params={"lifecycle_status": "ADMIN_REVIEW"},
+        headers=auth("citizen_b"),
+    )
+    assert other_review_resp.status_code == 200
+    assert other_review_resp.json() == []
+
+    # Admin sees all 4 incidents and can paginate deterministically
+    admin_all = await client.get("/incidents", headers=auth("admin"))
+    assert admin_all.status_code == 200
+    all_admin_ids = [item["id"] for item in admin_all.json()]
+    assert len(all_admin_ids) == 4
+
+    page1 = await client.get(
+        "/incidents", params={"limit": 2, "offset": 0}, headers=auth("admin")
+    )
+    page2 = await client.get(
+        "/incidents", params={"limit": 2, "offset": 2}, headers=auth("admin")
+    )
+    assert page1.status_code == 200
+    assert page2.status_code == 200
+    assert [item["id"] for item in page1.json()] == all_admin_ids[:2]
+    assert [item["id"] for item in page2.json()] == all_admin_ids[2:4]
+
+    # Invalid bounds and invalid lifecycle_status return 422
+    for invalid_params in (
+        {"limit": 0},
+        {"limit": 201},
+        {"offset": -1},
+        {"lifecycle_status": "INVALID_STATUS"},
+    ):
+        resp = await client.get(
+            "/incidents", params=invalid_params, headers=auth("citizen")
+        )
+        assert resp.status_code == 422, invalid_params
