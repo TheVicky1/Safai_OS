@@ -23,8 +23,32 @@ async function fetchContributors() {
   if (!res.ok) {
     throw new Error(`GitHub API error: ${res.status} ${await res.text()}`);
   }
-  const data = await res.json();
-  return data;
+  const contributors = await res.json();
+  const byLogin = new Map();
+  for (const user of contributors) {
+    if (user?.login && user?.avatar_url && user?.html_url) {
+      byLogin.set(user.login.toLowerCase(), user);
+    }
+  }
+
+  // Also include merged PR authors whose stats may not yet appear in /contributors cache
+  const pullsRes = await fetch(
+    `https://api.github.com/repos/${REPO}/pulls?state=closed&per_page=100`,
+    { headers }
+  );
+  if (pullsRes.ok) {
+    const pulls = await pullsRes.json();
+    for (const pr of pulls) {
+      if (pr?.merged_at && pr?.user?.login && pr?.user?.avatar_url && pr?.user?.html_url) {
+        const key = pr.user.login.toLowerCase();
+        if (!byLogin.has(key)) {
+          byLogin.set(key, pr.user);
+        }
+      }
+    }
+  }
+
+  return Array.from(byLogin.values());
 }
 
 function buildGrid(contributors) {

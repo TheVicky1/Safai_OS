@@ -95,7 +95,7 @@ supabase db lint --level error --fail-on error
 Before opening a pull request, run all automated quality gates locally:
 
 ```bash
-# 1. Run Python ML and Core test suite (151 tests)
+# 1. Run Python ML and Core test suite (222 tests)
 pytest tests/ -v
 
 # 2. Run Secret Scanner fixture tests and repository scan

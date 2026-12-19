@@ -35,7 +35,7 @@ Every CI build executes 7 deterministic quality gates in sequence:
 │  1. 🧹 Runner Disk Optimization                        │
 │  2. 🐍 Python 3.11 & Node 20 Environment Setup         │
 │  3. 📦 Dependency Installation (CPU PyTorch Wheel)     │
-│  4. 🧪 Python ML & Core Test Suite (151 Tests)         │
+│  4. 🧪 Python ML & Core Test Suite (222 Tests)         │
 │  5. 🗄️ Local Supabase Stack & Database Migration Reset │
 │  6. 🔒 pgTAP Database Authorization Suite (24 Tests)   │
 │  7. 🛡️ Secret Scan & Documentation Link Verification   │
@@ -57,12 +57,12 @@ pip install --no-cache-dir -r requirements.txt
 pip install --no-cache-dir -e ".[dev]"
 ```
 
-### Gate 4: Python Test Suite (151 Tests)
+### Gate 4: Python Test Suite (222 Tests)
 Executes the full Python test suite across dataset pipeline validation, detection box mathematics, greedy matching, stratification, device inspection, and CoarseDropout training protocols:
 ```bash
 pytest tests/ -v
 ```
-All 151 tests must pass (1 expected skip for training rule enforcement).
+All 222 tests must pass (1 expected skip for training rule enforcement).
 
 ### Gate 5: Local Supabase Migration Reset
 Launches ephemeral Supabase Docker containers and applies all foundation migrations:

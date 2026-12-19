@@ -63,7 +63,7 @@ pip install -e ".[dev]"
 ```bash
 pytest tests/ -v
 ```
-All 151 unit tests must pass before opening a pull request.
+All 222 Python ML unit tests must pass before opening a pull request (you can also run `python scripts/run_checks.py` for the full local gate suite).
 
 ### 5. Verify Security and Links
 ```bash

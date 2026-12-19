@@ -180,4 +180,4 @@ sequenceDiagram
 - **Computer Vision**: PyTorch 2.x, Ultralytics YOLO11s, Albumentations, ONNX Runtime.
 - **Edge API**: FastAPI, Starlette, Uvicorn, Pydantic v2.
 - **Database & Storage**: PostgreSQL 15+, PostGIS, Supabase Auth, Supabase Storage.
-- **Testing & Verification**: pytest (151 tests), pgTAP (24 tests), Node.js secret scanning.
+- **Testing & Verification**: pytest (222 ML + 81 Backend tests), Vitest (77 UI tests), pgTAP (24 tests), Node.js secret scanning.

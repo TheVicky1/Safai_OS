@@ -18,7 +18,7 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 
 <div align="center">
 
-[![Contributors Count](https://img.shields.io/github/contributors/TheVicky1/Safai_OS?style=for-the-badge&logo=github&color=00c853)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
+[![Contributors Count](https://img.shields.io/badge/Active_Contributors-24-00c853?style=for-the-badge&logo=github)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
 <!-- CONTRIBUTORS-LIST:START -->
 <table>
@@ -27,17 +27,27 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
     <td align="center"><a href="https://github.com/monchorox"><img src="https://avatars.githubusercontent.com/u/80041639?v=4&s=128" width="64" alt="monchorox"/><br /><sub><b>@monchorox</b></sub></a></td>
     <td align="center"><a href="https://github.com/apps/dependabot"><img src="https://avatars.githubusercontent.com/in/29110?v=4&s=128" width="64" alt="dependabot[bot]"/><br /><sub><b>@dependabot[bot]</b></sub></a></td>
     <td align="center"><a href="https://github.com/mir-ashiq"><img src="https://avatars.githubusercontent.com/u/128612922?v=4&s=128" width="64" alt="mir-ashiq"/><br /><sub><b>@mir-ashiq</b></sub></a></td>
+    <td align="center"><a href="https://github.com/flaviomartil"><img src="https://avatars.githubusercontent.com/u/60192455?v=4&s=128" width="64" alt="flaviomartil"/><br /><sub><b>@flaviomartil</b></sub></a></td>
     <td align="center"><a href="https://github.com/henrivalle"><img src="https://avatars.githubusercontent.com/u/23500676?v=4&s=128" width="64" alt="henrivalle"/><br /><sub><b>@henrivalle</b></sub></a></td>
-    <td align="center"><a href="https://github.com/Adityathube"><img src="https://avatars.githubusercontent.com/u/216196512?v=4&s=128" width="64" alt="Adityathube"/><br /><sub><b>@Adityathube</b></sub></a></td>
-    <td align="center"><a href="https://github.com/Aswinesag"><img src="https://avatars.githubusercontent.com/u/157197017?v=4&s=128" width="64" alt="Aswinesag"/><br /><sub><b>@Aswinesag</b></sub></a></td>
+    <td align="center"><a href="https://github.com/RidhiiBansal"><img src="https://avatars.githubusercontent.com/u/194257649?v=4&s=128" width="64" alt="RidhiiBansal"/><br /><sub><b>@RidhiiBansal</b></sub></a></td>
   </tr>
   <tr>
+    <td align="center"><a href="https://github.com/Adityathube"><img src="https://avatars.githubusercontent.com/u/216196512?v=4&s=128" width="64" alt="Adityathube"/><br /><sub><b>@Adityathube</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Aswinesag"><img src="https://avatars.githubusercontent.com/u/157197017?v=4&s=128" width="64" alt="Aswinesag"/><br /><sub><b>@Aswinesag</b></sub></a></td>
+    <td align="center"><a href="https://github.com/HashniKavindhya"><img src="https://avatars.githubusercontent.com/u/219974422?v=4&s=128" width="64" alt="HashniKavindhya"/><br /><sub><b>@HashniKavindhya</b></sub></a></td>
     <td align="center"><a href="https://github.com/Isaias-Morais"><img src="https://avatars.githubusercontent.com/u/237669754?v=4&s=128" width="64" alt="Isaias-Morais"/><br /><sub><b>@Isaias-Morais</b></sub></a></td>
-    <td align="center"><a href="https://github.com/RidhiiBansal"><img src="https://avatars.githubusercontent.com/u/194257649?v=4&s=128" width="64" alt="RidhiiBansal"/><br /><sub><b>@RidhiiBansal</b></sub></a></td>
     <td align="center"><a href="https://github.com/pavan-charan"><img src="https://avatars.githubusercontent.com/u/144811045?v=4&s=128" width="64" alt="pavan-charan"/><br /><sub><b>@pavan-charan</b></sub></a></td>
     <td align="center"><a href="https://github.com/saryeljaramany"><img src="https://avatars.githubusercontent.com/u/83401988?v=4&s=128" width="64" alt="saryeljaramany"/><br /><sub><b>@saryeljaramany</b></sub></a></td>
     <td align="center"><a href="https://github.com/Sumitsingh-dev1"><img src="https://avatars.githubusercontent.com/u/254911171?v=4&s=128" width="64" alt="Sumitsingh-dev1"/><br /><sub><b>@Sumitsingh-dev1</b></sub></a></td>
+  </tr>
+  <tr>
     <td align="center"><a href="https://github.com/TariQMah"><img src="https://avatars.githubusercontent.com/u/21140774?v=4&s=128" width="64" alt="TariQMah"/><br /><sub><b>@TariQMah</b></sub></a></td>
+    <td align="center"><a href="https://github.com/nikilkumarks"><img src="https://avatars.githubusercontent.com/u/174347033?v=4&s=128" width="64" alt="nikilkumarks"/><br /><sub><b>@nikilkumarks</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Devatharani23"><img src="https://avatars.githubusercontent.com/u/215867120?v=4&s=128" width="64" alt="Devatharani23"/><br /><sub><b>@Devatharani23</b></sub></a></td>
+    <td align="center"><a href="https://github.com/jwalith4418-Mj"><img src="https://avatars.githubusercontent.com/u/232281058?v=4&s=128" width="64" alt="jwalith4418-Mj"/><br /><sub><b>@jwalith4418-Mj</b></sub></a></td>
+    <td align="center"><a href="https://github.com/chaudhary27401"><img src="https://avatars.githubusercontent.com/u/128088983?v=4&s=128" width="64" alt="chaudhary27401"/><br /><sub><b>@chaudhary27401</b></sub></a></td>
+    <td align="center"><a href="https://github.com/manishaaasini"><img src="https://avatars.githubusercontent.com/u/117998650?v=4&s=128" width="64" alt="manishaaasini"/><br /><sub><b>@manishaaasini</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Rohiitgoswamii"><img src="https://avatars.githubusercontent.com/u/147621781?v=4&s=128" width="64" alt="Rohiitgoswamii"/><br /><sub><b>@Rohiitgoswamii</b></sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS-LIST:END -->
