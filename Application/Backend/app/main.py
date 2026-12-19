@@ -44,11 +44,8 @@ from .models import (
     AssignmentCreate,
     DraftCreate,
     EvidenceCreate,
-<<<<<<< HEAD
-    NotificationRecord,
-=======
     LifecycleStatus,
->>>>>>> origin/main
+    NotificationRecord,
     OperationalMetricsSummary,
     SignedUploadRequest,
     SignedUrlRequest,

@@ -14,11 +14,8 @@ from .models import (
     DetectionResponse,
     EvidenceRecord,
     IncidentRecord,
-<<<<<<< HEAD
-    NotificationRecord,
-=======
     LifecycleStatus,
->>>>>>> origin/main
+    NotificationRecord,
     OperationalMetricsSummary,
     TimelineEvent,
     VerificationRecord,
