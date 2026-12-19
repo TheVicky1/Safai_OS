@@ -65,3 +65,43 @@ class GreedyMatcher:
             "matched_pairs": tp_matches,
             "missed_gt_indices": fn_unmatched_gt
         }
+
+
+def compute_class_prf(
+    tp_counts: Dict[int, int],
+    fp_counts: Dict[int, int],
+    fn_counts: Dict[int, int],
+) -> Dict[int, Dict[str, float]]:
+    """Compute per-class precision, recall, and F1 score safely.
+
+    Returns 0.0 for any metric whose denominator is zero. Raises ValueError
+    if any count is negative or not an integer.
+    """
+    class_ids = sorted(set(tp_counts) | set(fp_counts) | set(fn_counts))
+    results: Dict[int, Dict[str, float]] = {}
+
+    for cls_id in class_ids:
+        tp = tp_counts.get(cls_id, 0)
+        fp = fp_counts.get(cls_id, 0)
+        fn = fn_counts.get(cls_id, 0)
+
+        for label, value in (("tp", tp), ("fp", fp), ("fn", fn)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(
+                    f"Class {cls_id} {label} count must be a non-negative integer, got {value!r}"
+                )
+
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (
+            (2.0 * precision * recall) / (precision + recall)
+            if (precision + recall) > 0.0
+            else 0.0
+        )
+        results[cls_id] = {
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+        }
+
+    return results
