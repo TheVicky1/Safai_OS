@@ -542,6 +542,88 @@ code,
   font-size: 0.9rem;
 }
 
+/* Confirmation Modal */
+.safai-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 8, 6, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.safai-modal {
+  width: min(440px, 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.58);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.safai-modal--danger {
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+.safai-modal__header {
+  padding: 18px 20px 8px;
+}
+
+.safai-modal__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.safai-modal__description {
+  margin: 0;
+  padding: 8px 20px 18px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.safai-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(6, 13, 10, 0.5);
+}
+
+.safai-modal__btn {
+  min-width: 88px;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.safai-modal__btn:focus-visible {
+  outline: 2px solid var(--accent-emerald-bright);
+  outline-offset: 2px;
+}
+
+.safai-modal__btn--confirm {
+  background: var(--accent-emerald);
+  color: #03150c;
+  border-color: var(--accent-emerald);
+}
+
+.safai-modal__btn--danger {
+  background: var(--tone-danger);
+  color: #240707;
+  border-color: var(--tone-danger);
+}
+
 @media (max-width: 960px) {
   .safai-layout {
     grid-template-columns: 1fr;
