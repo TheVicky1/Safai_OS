@@ -18,6 +18,26 @@ Before starting, install the following tools:
 
 ## 2. Step-by-Step Environment Setup
 
+### Environment Variables
+
+Copy `.env.example` to `.env.local` for local development, or configure the
+equivalent variables in your deployment environment. Never commit real
+credentials or expose server-only values to browser bundles.
+
+| Variable | Required | Description | Safe Default / Example |
+|---|---|---|---|
+| `SUPABASE_URL` | Yes for deployment | URL of the Supabase project. Local development uses the local Supabase instance. | `http://127.0.0.1:54321` |
+| `SUPABASE_PUBLISHABLE_KEY` | Yes for deployment | Supabase publishable key. Browser use is permitted only with Row Level Security (RLS) enabled. | Empty; configure with a publishable key. |
+| `SUPABASE_SECRET_KEY` | Conditional | Privileged Supabase credential. Must remain server-only and must never be exposed to browser code. | Empty; configure through a secure secret store. |
+| `SUPABASE_DB_PASSWORD` | Conditional | Password for authorized database connections. Must remain server-only. | Empty; use the local Supabase credentials when needed. |
+| `GEMINI_API_KEY` | Conditional | Credential for accessing the Gemini AI provider. Server-only. | Empty until the integration requires it. |
+| `GOOGLE_OAUTH_CLIENT_ID` | Conditional | Client identifier for Google OAuth configuration. | Empty until Google OAuth is configured. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Conditional | Secret for Google OAuth authentication. Must remain server-only. | Empty until Google OAuth is configured. |
+
+**Security note:** Never place secret keys, database passwords, AI credentials, or OAuth client secrets in `NEXT_PUBLIC_*` variables or browser bundles. Use placeholders in documentation and secure environment configuration for real credentials.
+
+**Configuration note:** The backend currently references `SUPABASE_SERVICE_ROLE_KEY`, while `.env.example` defines `SUPABASE_SECRET_KEY`. Verify this naming difference before configuring the backend with a privileged Supabase credential.
+
 ### 2.1 Clone the Repository
 ```bash
 git clone https://github.com/TheVicky1/Safai_OS.git
