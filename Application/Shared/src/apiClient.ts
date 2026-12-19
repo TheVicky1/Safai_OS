@@ -2,6 +2,7 @@ import {
   AuditLogEntry,
   DetectionResponse,
   IncidentRecord,
+  IncidentStatus,
   SafaiCoinAccount,
   UserRole,
 } from './contracts';
@@ -17,6 +18,12 @@ export interface ApiClientConfig {
 export interface ApiRequestOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
+}
+
+export interface ListIncidentsOptions extends ApiRequestOptions {
+  limit?: number;
+  offset?: number;
+  lifecycle_status?: IncidentStatus;
 }
 
 export class ApiError extends Error {
@@ -185,8 +192,20 @@ export class SafaiApiClient {
     return this.request('/health', requestOptions);
   }
 
-  listIncidents(requestOptions?: ApiRequestOptions): Promise<IncidentRecord[]> {
-    return this.request('/incidents', requestOptions);
+  listIncidents(options?: ListIncidentsOptions): Promise<IncidentRecord[]> {
+    const { limit, offset, lifecycle_status, ...requestOptions } = options ?? {};
+    const params = new URLSearchParams();
+    if (limit !== undefined) {
+      params.set('limit', String(limit));
+    }
+    if (offset !== undefined) {
+      params.set('offset', String(offset));
+    }
+    if (lifecycle_status !== undefined) {
+      params.set('lifecycle_status', lifecycle_status);
+    }
+    const query = params.toString();
+    return this.request(query ? `/incidents?${query}` : '/incidents', requestOptions);
   }
 
   getIncident(id: string, requestOptions?: ApiRequestOptions): Promise<IncidentRecord> {

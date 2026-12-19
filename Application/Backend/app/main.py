@@ -15,6 +15,7 @@ from fastapi import (
     Form,
     Header,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     status,
@@ -44,6 +45,7 @@ from .models import (
     AssignmentCreate,
     DraftCreate,
     EvidenceCreate,
+    LifecycleStatus,
     OperationalMetricsSummary,
     SignedUploadRequest,
     SignedUrlRequest,
@@ -327,8 +329,16 @@ def create_app(
     async def list_incidents(
         actor: Annotated[Actor, Depends(current_actor)],
         command: Annotated[CommandService, Depends(service)],
+        lifecycle_status: LifecycleStatus | None = None,
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
     ):
-        return command.visible_incidents(actor)
+        return command.visible_incidents(
+            actor,
+            lifecycle_status=lifecycle_status,
+            limit=limit,
+            offset=offset,
+        )
 
     @app.get("/incidents/{incident_id}")
     async def get_incident(
