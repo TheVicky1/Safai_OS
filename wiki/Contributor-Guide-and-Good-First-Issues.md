@@ -26,7 +26,7 @@
 
 Whether you are an aspiring open-source contributor, a computer vision researcher, a backend engineer, or a technical writer, **SafaiOS is built for you**:
 
-- ⚡ **Zero-Database Friction**: Run the full application test suite and all **180+ automated tests** locally in under 10 seconds without needing a cloud account or local database.
+- ⚡ **Zero-Database Friction**: Run the full application test suite and all **380+ automated tests** (222 ML, 81 Backend, 77 UI) locally without needing a cloud account or local database.
 - 🎯 **Scored Micro-Contributions**: Our beginner issues are intentionally scoped into **tiny, single-file tasks** (5 to 30 minutes of work) with exact file pointers and step-by-step acceptance criteria.
 - 🚀 **Fast Maintainer Turnaround**: First-time contributor pull requests receive priority review from core maintainers (target turnaround under 48 hours).
 - 🏛️ **Permanent Attribution**: Every merged pull request is permanently acknowledged in the repository and celebrated in release notes.

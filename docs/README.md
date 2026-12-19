@@ -19,7 +19,7 @@ docs/
 ├── DEPLOYMENT.md              # Hardware Tiers, ONNX/TensorRT Export and Production Runbook
 ├── CI_PIPELINE.md             # GitHub Actions CI Workflows and Automated Quality Gates
 ├── SECURITY.md                # Security Architecture, Threat Model and RBAC Matrix
-├── TESTING.md                 # Test Suite Runbook (Python 151 Tests and pgTAP 24 Tests)
+├── TESTING.md                 # Test Suite Runbook (222 ML, 81 Backend, 77 UI, 24 pgTAP Tests)
 ├── EVALUATION_METHODOLOGY.md  # Stratification Tiers, Operating Points and Benchmark Metrics
 └── ROADMAP.md                 # Strategic Engineering Roadmap Across Phases 1 to 5
 ```
@@ -37,7 +37,7 @@ docs/
 | [**Deployment Runbook**](DEPLOYMENT.md) | Jetson Orin/Nano, TensorRT export, systemd, and Docker | DevOps, Edge Engineers | `COMPLETED` |
 | [**CI Pipeline and Quality Gates**](CI_PIPELINE.md) | GitHub Actions workflows, matrix checks, and branch ruleset | Maintainers, Contributors | `COMPLETED` |
 | [**Security and RBAC**](SECURITY.md) | Role boundaries, verifier eligibility, and audit protections | Security Engineers, Auditors | `COMPLETED` |
-| [**Testing Runbook**](TESTING.md) | 151 Python tests, 24 pgTAP tests, secret scanner, and links | QA, Test Automation | `COMPLETED` |
+| [**Testing Runbook**](TESTING.md) | 222 ML tests, 81 Backend tests, 77 UI tests, 24 pgTAP tests, secret scanner, and links | QA, Test Automation | `COMPLETED` |
 | [**Evaluation Methodology**](EVALUATION_METHODOLOGY.md) | Operational operating points, IoU, and scale stratification | Data Scientists, Evaluators | `COMPLETED` |
 | [**Product and Tech Roadmap**](ROADMAP.md) | Strategic phases from Foundation to Civic Governance | Product Leads, Community | `COMPLETED` |
 

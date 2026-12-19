@@ -52,7 +52,7 @@ pip install -e ".[dev]"
 
 ### Step 3: Verify the Python Test Suite
 ```bash
-# Run all 180+ unit and regression tests
+# Run all 222 Python ML unit and regression tests
 pytest tests/ -v
 ```
 

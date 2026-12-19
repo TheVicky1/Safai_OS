@@ -232,13 +232,13 @@ GitHub blocks merging if there are unresolved comments from code reviews.
 ## 5. Frequently Asked Questions (FAQ)
 
 ### Q: Do I need a physical GPU to contribute to SafaiOS?
-**A**: No. All 180+ unit tests and inference verification routines are designed to run cleanly on CPU. SafaiOS automatically falls back to CPU tensor operations when CUDA or Apple MPS hardware is absent.
+**A**: No. All 222 Python ML unit tests and inference verification routines are designed to run cleanly on CPU. SafaiOS automatically falls back to CPU tensor operations when CUDA or Apple MPS hardware is absent.
 
 ### Q: What is the recommended pull request workflow?
 1. Fork `TheVicky1/Safai_OS` on GitHub.
 2. Clone your fork locally and create a descriptive branch: `git checkout -b fix/issue-title`.
 3. Make atomic, well-documented changes.
-4. Run tests: `pytest tests/ -v` (180+ passing).
+4. Run tests: `pytest tests/ -v` (222 passing).
 5. Run secret scan: `node scripts/secret-scan.mjs`.
 6. Push to your fork and submit a PR to `main`.
 7. Once approved and checks pass, the maintainers will squash-merge your PR.

@@ -22,7 +22,7 @@ SafaiOS employs a multi-layer verification strategy designed to prevent data lea
 
 ```mermaid
 flowchart TD
-    A["Developer Working Copy"] --> B["Layer 1: Python ML Suite\n180+ unit tests with pytest"]
+    A["Developer Working Copy"] --> B["Layer 1: Python ML Suite\n222 unit tests with pytest"]
     A --> C["Layer 2: Database pgTAP Suite\n24 security assertions with Supabase"]
     A --> D["Layer 3: Schema Linting\nsupabase db lint"]
     A --> E["Layer 4: Secret & Link Auditing\nzero credentials, valid anchors"]
@@ -41,7 +41,7 @@ flowchart TD
 
 ---
 
-## 1. Python ML and Core Test Suite (180+ Tests)
+## 1. Python ML and Core Test Suite (222 Tests)
 
 The Python test suite validates computer vision inference, YOLO11s tensor manipulations, box transformations, dataset stratification, inference profiling, and data augmentation pipelines.
 
@@ -220,7 +220,7 @@ This utility verifies all relative markdown links across the `wiki/`, `docs/`, a
 SafaiOS protects the `main` branch with a GitHub Ruleset named **`Protect Main`**. To merge any pull request, two specific status checks must pass:
 
 1. **`Quality Gates & Verification (20.x)`**
-   - Runs full Python ML test suite (180+ tests) on Ubuntu.
+   - Runs full Python ML test suite (222 tests) on Ubuntu.
    - Spins up local Supabase CLI, applies all migrations, runs all 24 pgTAP tests, and executes database linting.
    - Executes `node scripts/secret-scan.mjs` and `node scripts/check-links.mjs`.
 2. **`Dependency Health & Vulnerability Scan (20.x)`**
@@ -242,7 +242,7 @@ SafaiOS protects the `main` branch with a GitHub Ruleset named **`Protect Main`*
 
 Before pushing your branch and opening a pull request, verify each of the following:
 
-- [ ] Python unit tests pass: `pytest tests/ -v` (180+ tests passing).
+- [ ] Python unit tests pass: `pytest tests/ -v` (222 tests passing).
 - [ ] No temporary checkpoints or virtual environments are staged (`git status`).
 - [ ] Code formatted according to standard conventions.
 - [ ] Secret scan passes: `node scripts/secret-scan.mjs`.

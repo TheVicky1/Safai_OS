@@ -11,7 +11,7 @@ SafaiOS enforces an automated, dual-engine testing strategy: Python tests valida
 │                 SafaiOS Verification Suite                  │
 │                                                             │
 │  [ Python ML & Core Suite ]     [ Database pgTAP Suite ]    │
-│  - 151 Tests (pytest)           - 24 Tests (pgTAP)          │
+│  - 222 ML Tests (pytest)        - 24 Tests (pgTAP)          │
 │  - Dataset Leakage & Splitting  - Citizen / Driver Isolation │
 │  - IoU & Box Math Invariants    - Self-Verification Denials │
 │  - Stratification Logic         - Immutable Wallet Ledgers  │
@@ -25,7 +25,7 @@ SafaiOS enforces an automated, dual-engine testing strategy: Python tests valida
 
 ---
 
-## 2. Python Test Suite (151 Tests)
+## 2. Python Test Suite (222 Tests)
 
 The Python test suite is executed using `pytest` and verifies every layer of the data pipeline and vision engine.
 
