@@ -39,16 +39,13 @@ Never commit real credentials or expose server-only values to browser bundles.
 **Configuration note:** The backend currently references `SUPABASE_SERVICE_ROLE_KEY`, while `.env.example` defines `SUPABASE_SECRET_KEY`. Verify this naming difference before configuring the backend with a privileged Supabase credential.
 
 ### 2.1 Clone the Repository
-
 ```bash
 git clone https://github.com/TheVicky1/Safai_OS.git
 cd Safai_OS
 ```
 
 ### 2.2 Configure Python Virtual Environment
-
 #### On Windows (PowerShell):
-
 ```powershell
 # Set execution policy if script activation is restricted
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -59,14 +56,12 @@ python -m venv .venv
 ```
 
 #### On Linux / macOS:
-
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
 ### 2.3 Install Python Dependencies
-
 To avoid downloading the massive 12GB+ CUDA binary during initial setup, install the CPU PyTorch wheel first, followed by project dependencies:
 
 ```bash
@@ -88,7 +83,6 @@ pip install -e ".[dev]"
 SafaiOS includes a full local Supabase development environment with automated PostgreSQL migrations and pgTAP authorization suites.
 
 ### 3.1 Launch Supabase Containers
-
 ```bash
 # Start local containers (PostgreSQL, Storage, Auth, Studio)
 supabase start
@@ -97,21 +91,18 @@ supabase start
 Once started, you can access the local Supabase Studio dashboard at `http://127.0.0.1:54323`.
 
 ### 3.2 Apply Database Migrations
-
 ```bash
 # Reset database and execute foundation migrations
 supabase db reset
 ```
 
 ### 3.3 Run Database pgTAP Authorization Tests
-
 ```bash
 # Execute the pgTAP test suite (24 tests)
 supabase test db
 ```
 
 ### 3.4 Run Database Linter
-
 ```bash
 # Verify schema rules and function security
 supabase db lint --level error --fail-on error
@@ -152,7 +143,6 @@ pre-commit run --all-files
 ---
 
 ## 5. Contribution Guidelines
-
 1. **Branching**: Create feature branches from `main` with semantic names:
 
    ```bash
