@@ -381,6 +381,70 @@ async def test_incident_timeline_authorization_and_chronology(
 
 
 @pytest.mark.anyio
+async def test_notifications_actor_isolation_and_read_transition(
+    client: httpx.AsyncClient, repository
+) -> None:
+    from Application.Backend.app.models import NotificationRecord
+
+    citizen_note = NotificationRecord(
+        recipient_id=IDS["citizen"],
+        event_type="cleanup_evidence.submitted",
+        payload={"title": "Cleanup submitted"},
+    )
+    driver_note = NotificationRecord(
+        recipient_id=IDS["driver"],
+        event_type="incident.driver_assigned",
+        payload={"title": "New assignment"},
+    )
+    repository.save_notification(citizen_note)
+    repository.save_notification(driver_note)
+
+    # Actor isolation: citizen sees only their own notification
+    res = await client.get("/notifications/me", headers=auth("citizen"))
+    assert res.status_code == 200
+    items = res.json()
+    assert [item["id"] for item in items] == [str(citizen_note.id)]
+    assert items[0]["status"] == "PENDING"
+    assert items[0]["read_at"] is None
+
+    # Citizen cannot mark another user's notification as read
+    cross = await client.post(
+        f"/notifications/{driver_note.id}/read", headers=auth("citizen")
+    )
+    assert cross.status_code == 404
+    assert not any(
+        a.action == "notification.read" for a in repository.list_audits()
+    )
+
+    # Citizen marks their own notification as read
+    marked = await client.post(
+        f"/notifications/{citizen_note.id}/read", headers=auth("citizen")
+    )
+    assert marked.status_code == 200
+    first_read_at = marked.json()["read_at"]
+    assert marked.json()["id"] == str(citizen_note.id)
+    assert marked.json()["status"] == "READ"
+    assert first_read_at is not None
+
+    # Repeated read request is idempotent and preserves the original read_at
+    retry = await client.post(
+        f"/notifications/{citizen_note.id}/read", headers=auth("citizen")
+    )
+    assert retry.status_code == 200
+    assert retry.json()["read_at"] == first_read_at
+    assert any(
+        a.action == "notification.read" and a.entity_id == citizen_note.id
+        for a in repository.list_audits()
+    )
+
+    # Subsequent GET reflects the read_at timestamp and READ status
+    after = await client.get("/notifications/me", headers=auth("citizen"))
+    assert after.status_code == 200
+    assert after.json()[0]["status"] == "READ"
+    assert after.json()[0]["read_at"] == first_read_at
+
+
+@pytest.mark.anyio
 async def test_request_limit() -> None:
     from Application.Backend.app.main import SECURITY_HEADERS, create_app
 
