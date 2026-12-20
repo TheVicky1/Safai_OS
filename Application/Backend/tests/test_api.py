@@ -578,3 +578,42 @@ async def test_list_incidents_pagination_status_filter_and_validation(
             "/incidents", params=invalid_params, headers=auth("citizen")
         )
         assert resp.status_code == 422, invalid_params
+
+
+@pytest.mark.anyio
+async def test_incident_duplicates_rbac_and_candidates(
+    client: httpx.AsyncClient,
+) -> None:
+    first_id = await create_draft(client, "citizen")
+    assert (
+        await client.post(f"/incidents/{first_id}/submit", headers=auth("citizen"))
+    ).status_code == 200
+    second_id = await create_draft(client, "citizen_b")
+    assert (
+        await client.post(f"/incidents/{second_id}/submit", headers=auth("citizen_b"))
+    ).status_code == 200
+
+    # Citizen and driver are forbidden
+    for role in ("citizen", "citizen_b", "driver"):
+        resp = await client.get(
+            f"/incidents/{second_id}/duplicates", headers=auth(role)
+        )
+        assert resp.status_code == 403, role
+
+    # Admin and viewer can inspect duplicate candidates
+    for role in ("admin", "viewer"):
+        resp = await client.get(
+            f"/incidents/{second_id}/duplicates", headers=auth(role)
+        )
+        assert resp.status_code == 200, role
+        items = resp.json()
+        assert len(items) == 1
+        assert items[0]["incident_id"] == str(second_id)
+        assert items[0]["candidate_incident_id"] == str(first_id)
+        assert items[0]["status"] == "POTENTIAL_MATCH"
+
+    # Missing incident returns 404 for authorized roles
+    missing = await client.get(
+        f"/incidents/{uuid4()}/duplicates", headers=auth("admin")
+    )
+    assert missing.status_code == 404
