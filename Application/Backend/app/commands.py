@@ -12,6 +12,7 @@ from .models import (
     AssignmentRecord,
     AuditRecord,
     DetectionResponse,
+    DuplicateAssessmentRecord,
     EvidenceRecord,
     IncidentRecord,
     LifecycleStatus,
@@ -529,6 +530,26 @@ class CommandService:
                 details=details or {},
             )
         )
+
+    def get_incident_duplicates(
+        self, actor: Actor, incident_id: UUID
+    ) -> list[DuplicateAssessmentRecord]:
+        if not (actor.is_admin or actor.is_viewer_only):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="admin or viewer role required",
+            )
+        incident = self.repository.get_incident(incident_id)
+        if incident is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="incident not found",
+            )
+        return [
+            item
+            for item in self.repository.list_duplicate_assessments()
+            if item.incident_id == incident_id
+        ]
 
     def get_incident_timeline(
         self, actor: Actor, incident_id: UUID

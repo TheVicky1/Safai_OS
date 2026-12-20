@@ -44,6 +44,7 @@ from .models import (
     AdminVerificationCreate,
     AssignmentCreate,
     DraftCreate,
+    DuplicateAssessmentRecord,
     EvidenceCreate,
     LifecycleStatus,
     OperationalMetricsSummary,
@@ -358,6 +359,17 @@ def create_app(
             raise HTTPException(status_code=404, detail="incident not found")
 
         return incident
+
+    @app.get(
+        "/incidents/{incident_id}/duplicates",
+        response_model=list[DuplicateAssessmentRecord],
+    )
+    async def incident_duplicates(
+        incident_id: UUID,
+        actor: Annotated[Actor, Depends(current_actor)],
+        command: Annotated[CommandService, Depends(service)],
+    ):
+        return command.get_incident_duplicates(actor, incident_id)
 
     @app.get("/incidents/{incident_id}/timeline", response_model=list[TimelineEvent])
     async def incident_timeline(
