@@ -578,3 +578,47 @@ async def test_list_incidents_pagination_status_filter_and_validation(
             "/incidents", params=invalid_params, headers=auth("citizen")
         )
         assert resp.status_code == 422, invalid_params
+
+
+@pytest.mark.anyio
+async def test_incident_evidence_actor_isolation(
+    client: httpx.AsyncClient,
+) -> None:
+    incident_id = await create_draft(client, "citizen")
+    assert (
+        await client.post(f"/incidents/{incident_id}/submit", headers=auth("citizen"))
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/assign",
+            headers=auth("admin"),
+            json={"driver_id": str(IDS["driver"])},
+        )
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"/incidents/{incident_id}/assignment/start",
+            headers=auth("driver"),
+        )
+    ).status_code == 200
+    submitted = await client.post(
+        f"/incidents/{incident_id}/evidence",
+        headers=auth("driver"),
+        json={},
+    )
+    assert submitted.status_code == 200
+    evidence_id = submitted.json()["id"]
+
+    # Owner, assigned driver, and admin can read evidence
+    for role in ("citizen", "driver", "admin"):
+        resp = await client.get(
+            f"/incidents/{incident_id}/evidence", headers=auth(role)
+        )
+        assert resp.status_code == 200, role
+        assert [item["id"] for item in resp.json()] == [evidence_id]
+
+    # Unrelated citizen gets 404
+    denied = await client.get(
+        f"/incidents/{incident_id}/evidence", headers=auth("citizen_b")
+    )
+    assert denied.status_code == 404
