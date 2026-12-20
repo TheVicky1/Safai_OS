@@ -20,7 +20,7 @@ Before starting, install the following tools:
 
 ### Environment Variables
 
-Copy the repository's `.env.example` file to `Application/Backend/.env` for local backend development. Run the backend from the `Application/Backend/` directory so it can load settings from `.env` in its working directory. For deployment, configure the equivalent variables in your deployment environment or secure secret store.
+After cloning the repository (section 2.1), copy `.env.example` to `.env` in the repository root for local backend development. The backend README launches the API from the repository root, and the backend loads settings from `.env` in its working directory. For deployment, configure the equivalent variables in your deployment environment or secure secret store.
 
 Never commit real credentials or expose server-only values to browser bundles.
 
@@ -36,7 +36,7 @@ Never commit real credentials or expose server-only values to browser bundles.
 
 **Security note:** Never place secret keys, database passwords, AI credentials, or OAuth client secrets in `NEXT_PUBLIC_*` variables or browser bundles. Use placeholders in documentation and secure environment configuration for real credentials.
 
-**Configuration note:** The backend currently references `SUPABASE_SERVICE_ROLE_KEY`, while `.env.example` defines `SUPABASE_SECRET_KEY`. Verify this naming difference before configuring the backend with a privileged Supabase credential.
+**Configuration note:** The backend requires `SUPABASE_SERVICE_ROLE_KEY` for privileged Supabase access. However, `.env.example` currently defines `SUPABASE_SECRET_KEY`, which the backend does not read. Do not assume that setting `SUPABASE_SECRET_KEY` configures the backend; provide `SUPABASE_SERVICE_ROLE_KEY` separately in the server-side environment. Keep this credential server-only.
 
 ### 2.1 Clone the Repository
 ```bash
