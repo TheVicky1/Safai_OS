@@ -3,6 +3,7 @@
 import hashlib
 from io import BytesIO
 from typing import Protocol
+from urllib.parse import unquote
 from uuid import UUID
 
 import httpx
@@ -70,6 +71,12 @@ class SupabaseMediaGateway:
     async def signed_url(
         self, actor: Actor, incident_id: UUID, bucket: str, object_path: str
     ) -> dict[str, str]:
+        decoded_path = unquote(object_path)
+        if any(segment in {".", ".."} for segment in decoded_path.split("/")):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="invalid media object path"
+            )
         return await self._sign(bucket, object_path, upload=False)
 
     async def _sign(self, bucket: str, path: str, upload: bool) -> dict[str, str]:
