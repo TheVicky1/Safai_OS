@@ -1,8 +1,18 @@
+import anyio
 from io import BytesIO
 
+from app.media import SupabaseMediaGateway
+from app.config import Settings
+from app.models import Actor
 import pytest
+import httpx
 from fastapi import HTTPException
 from PIL import Image
+from pydantic import ValidationError
+from unittest.mock import Mock, AsyncMock
+from uuid import uuid4
+
+
 
 from Application.Backend.app.media import sanitize_image_bytes
 
@@ -50,4 +60,111 @@ def test_sanitize_rejects_unsupported_formats(image_format: str) -> None:
 
     assert error.value.status_code == 400
     assert error.value.detail == "unsupported image format"
+
+@pytest.mark.parametrize("ttl", [30, 300, 3600])
+@pytest.mark.anyio
+async def test_signed_url_respects_configured_ttl(ttl: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(    
+        signed_url_ttl_seconds=ttl,
+        supabase_url="https://storage.test",
+        supabase_service_role_key="test-key",
+    )
+    gateway=SupabaseMediaGateway(settings)
+
+    response = httpx.Response(
+        status_code=200,
+        json={"signedURL": "https://storage.test/signed"}
+    )
+
+    mock_post = AsyncMock(return_value=response)
+    monkeypatch.setattr(gateway.client, "post", mock_post)
+    
+    try:
+        result = await gateway.signed_url(
+            actor=Mock(spec=Actor),
+            incident_id=uuid4(),
+            bucket="incident-media",
+            object_path="test.png"
+            )
+
+        mock_post.assert_awaited_once()
+
+        assert mock_post.await_args.kwargs["json"] == {
+            "expiresIn": ttl,
+        }
+
+        assert result == {
+            "path": "test.png",
+            "signed_url": "https://storage.test/signed",
+        }
+    finally:
+        await gateway.client.aclose()
+
+
+@pytest.mark.parametrize("ttl", [29, 3601])
+def test_rejects_out_of_range_ttl(ttl: int) -> None:
+    with pytest.raises(ValidationError) as error:
+        Settings(
+            signed_url_ttl_seconds=ttl,
+            supabase_url="https://storage.test",
+            supabase_service_role_key="test-key",
+        )
+
+    assert any(
+        item["loc"] == ("signed_url_ttl_seconds",)
+        for item in error.value.errors()
+    )
+
+
+@pytest.mark.parametrize("content_type", ["application/x-msdownload", "image/svg+xml"])
+@pytest.mark.anyio
+async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> None:
+    response = await client.post(
+        url="/incidents/drafts/analyze",
+        headers={"Authorization": "Bearer citizen"},
+        data={"incident_id" : str(uuid4())},
+        files={"file": ("sample.png", _make_image_bytes("PNG"), content_type)}
+    )
+
+    assert response.status_code == 415
+    assert response.json()["detail"] == "only JPEG, PNG, and WebP images are accepted"
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("invalid_segment", ["..", "%2e%2e"])
+async def test_signed_url_rejects_path_traversal(invalid_segment: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    actor = Mock(spec=Actor)
+    actor.actor_id = uuid4()
+    incident_id = uuid4()
+
+    object_path = f"{actor.actor_id}/{incident_id}/{invalid_segment}/photo.png"
+
+    gateway = SupabaseMediaGateway(
+        Settings(
+            supabase_url="https://storage.test",
+            supabase_service_role_key="test-key"
+        )
+    )
+
+    mock_post = AsyncMock(
+        return_value=httpx.Response(
+            status_code=200,
+            json={"signedURL": "https://storage.test/signed"}
+        )
+    )
+    monkeypatch.setattr(gateway.client, "post", mock_post)
+
+    try:
+        with pytest.raises(HTTPException) as error:
+            await gateway.signed_url(
+                actor=actor,
+                incident_id=incident_id,
+                bucket="incident-media",
+                object_path=object_path,
+            )
+
+        assert error.value.status_code == 400
+        mock_post.assert_not_called()
+
+    finally:
+        await gateway.client.aclose()
 
