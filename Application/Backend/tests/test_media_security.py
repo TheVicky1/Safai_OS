@@ -78,13 +78,16 @@ async def test_signed_url_respects_configured_ttl(ttl: int, monkeypatch: pytest.
 
     mock_post = AsyncMock(return_value=response)
     monkeypatch.setattr(gateway.client, "post", mock_post)
+
+    incident_id = uuid4()
+    object_path = f"{incident_id}/{incident_id}/test.png"
     
     try:
         result = await gateway.signed_url(
             actor=Mock(spec=Actor),
-            incident_id=uuid4(),
+            incident_id=incident_id,
             bucket="incident-media",
-            object_path="test.png"
+            object_path=object_path
             )
 
         mock_post.assert_awaited_once()
@@ -94,7 +97,7 @@ async def test_signed_url_respects_configured_ttl(ttl: int, monkeypatch: pytest.
         }
 
         assert result == {
-            "path": "test.png",
+            "path": object_path,
             "signed_url": "https://storage.test/signed",
         }
     finally:
@@ -168,3 +171,38 @@ async def test_signed_url_rejects_path_traversal(invalid_segment: str, monkeypat
     finally:
         await gateway.client.aclose()
 
+
+@pytest.mark.anyio
+async def test_signed_url_rejects_key_for_another_incident(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    incident_id = uuid4()
+    object_path = f"{uuid4()}/{uuid4()}/photo.png"
+
+    gateway = SupabaseMediaGateway(
+        Settings(
+            supabase_url="https://storage.test",
+            supabase_service_role_key="test-key",
+        )
+    )
+    mock_post = AsyncMock(
+        return_value=httpx.Response(
+            status_code=200,
+            json={"signedURL": "https://storage.test/signed"},
+        )
+    )
+    monkeypatch.setattr(gateway.client, "post", mock_post)
+
+    try:
+        with pytest.raises(HTTPException) as error:
+            await gateway.signed_url(
+                actor=Mock(spec=Actor),
+                incident_id=incident_id,
+                bucket="incident-media",
+                object_path=object_path,
+            )
+
+        assert error.value.status_code == 400
+        mock_post.assert_not_called()
+    finally:
+        await gateway.client.aclose()
