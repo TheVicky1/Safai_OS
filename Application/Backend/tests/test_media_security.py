@@ -1,4 +1,3 @@
-import anyio
 from io import BytesIO
 
 from app.media import SupabaseMediaGateway
@@ -11,8 +10,6 @@ from PIL import Image
 from pydantic import ValidationError
 from unittest.mock import Mock, AsyncMock
 from uuid import uuid4
-
-
 
 from Application.Backend.app.media import sanitize_image_bytes
 
@@ -61,15 +58,18 @@ def test_sanitize_rejects_unsupported_formats(image_format: str) -> None:
     assert error.value.status_code == 400
     assert error.value.detail == "unsupported image format"
 
+
 @pytest.mark.parametrize("ttl", [30, 300, 3600])
 @pytest.mark.anyio
-async def test_signed_url_respects_configured_ttl(ttl: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = Settings(    
+async def test_signed_url_respects_configured_ttl(
+    ttl: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(
         signed_url_ttl_seconds=ttl,
         supabase_url="https://storage.test",
         supabase_service_role_key="test-key",
     )
-    gateway=SupabaseMediaGateway(settings)
+    gateway = SupabaseMediaGateway(settings)
 
     response = httpx.Response(
         status_code=200,
@@ -81,7 +81,7 @@ async def test_signed_url_respects_configured_ttl(ttl: int, monkeypatch: pytest.
 
     incident_id = uuid4()
     object_path = f"{incident_id}/{incident_id}/test.png"
-    
+
     try:
         result = await gateway.signed_url(
             actor=Mock(spec=Actor),
@@ -132,9 +132,12 @@ async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> 
     assert response.status_code == 415
     assert response.json()["detail"] == "only JPEG, PNG, and WebP images are accepted"
 
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("invalid_segment", ["..", "%2e%2e"])
-async def test_signed_url_rejects_path_traversal(invalid_segment: str, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_signed_url_rejects_path_traversal(
+    invalid_segment: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     actor = Mock(spec=Actor)
     actor.actor_id = uuid4()
     incident_id = uuid4()
