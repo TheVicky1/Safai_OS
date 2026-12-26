@@ -134,8 +134,22 @@ async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> 
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("invalid_segment", ["..", "%2e%2e", "\\", "\\secret", "%5c", "%252e%252e"])
-async def test_signed_url_rejects_path_traversal(
+@pytest.mark.parametrize(
+    "invalid_segment", 
+    [
+        "..",
+        "%2e%2e",
+        "\\",
+        "\\secret",
+        "%5c",
+        "%252e%252e",
+        "#",
+        "?",
+        "%23",
+        "%3F",
+    ],
+)
+async def test_signed_url_rejects_invalid_object_path(
     invalid_segment: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     actor = Mock(spec=Actor)
@@ -209,3 +223,5 @@ async def test_signed_url_rejects_key_for_another_incident(
         mock_post.assert_not_called()
     finally:
         await gateway.client.aclose()
+
+
