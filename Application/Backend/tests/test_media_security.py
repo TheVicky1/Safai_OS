@@ -135,7 +135,7 @@ async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "invalid_segment", 
+    "invalid_segment",
     [
         "..",
         "%2e%2e",
@@ -223,5 +223,3 @@ async def test_signed_url_rejects_key_for_another_incident(
         mock_post.assert_not_called()
     finally:
         await gateway.client.aclose()
-
-
