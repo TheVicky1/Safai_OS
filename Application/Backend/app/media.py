@@ -71,10 +71,13 @@ class SupabaseMediaGateway:
     async def signed_url(
         self, actor: Actor, incident_id: UUID, bucket: str, object_path: str
     ) -> dict[str, str]:
-        segments = unquote(object_path).split("/")
+        decoded_path = unquote(object_path)
+        segments = decoded_path.split("/")
         if (
             len(segments) < 3
             or any(segment in {"", ".", ".."} for segment in segments)
+            or "\\" in decoded_path
+            or "%" in decoded_path
             or segments[1] != str(incident_id)
         ):
             raise HTTPException(

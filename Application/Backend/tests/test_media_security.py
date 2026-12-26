@@ -1,8 +1,6 @@
 from io import BytesIO
 
-from app.media import SupabaseMediaGateway
-from app.config import Settings
-from app.models import Actor
+
 import pytest
 import httpx
 from fastapi import HTTPException
@@ -11,7 +9,9 @@ from pydantic import ValidationError
 from unittest.mock import Mock, AsyncMock
 from uuid import uuid4
 
-from Application.Backend.app.media import sanitize_image_bytes
+from Application.Backend.app.media import sanitize_image_bytes, SupabaseMediaGateway
+from Application.Backend.app.config import Settings
+from Application.Backend.app.models import Actor
 
 
 def _make_image_bytes(image_format: str) -> bytes:
@@ -134,7 +134,7 @@ async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> 
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("invalid_segment", ["..", "%2e%2e"])
+@pytest.mark.parametrize("invalid_segment", ["..", "%2e%2e", "\\", "\\secret", "%5c", "%252e%252e"])
 async def test_signed_url_rejects_path_traversal(
     invalid_segment: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
