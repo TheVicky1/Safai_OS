@@ -76,8 +76,7 @@ class SupabaseMediaGateway:
         if (
             len(segments) < 3
             or any(segment in {"", ".", ".."} for segment in segments)
-            or "\\" in decoded_path
-            or "%" in decoded_path
+            or any(char in decoded_path for char in ("\\", "%", "#", "?"))
             or segments[1] != str(incident_id)
         ):
             raise HTTPException(
