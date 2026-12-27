@@ -599,11 +599,7 @@ class CommandService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="incident not found",
             )
-        return [
-            item
-            for item in self.repository.list_duplicate_assessments()
-            if item.incident_id == incident_id
-        ]
+        return self.repository.list_duplicate_assessments(incident_id)
 
     def get_incident_timeline(
         self, actor: Actor, incident_id: UUID

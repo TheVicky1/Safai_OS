@@ -36,7 +36,9 @@ class Repository(Protocol):
     def save_duplicate_assessment(
         self, assessment: DuplicateAssessmentRecord
     ) -> None: ...
-    def list_duplicate_assessments(self) -> list[DuplicateAssessmentRecord]: ...
+    def list_duplicate_assessments(
+        self, incident_id: UUID | None = None
+    ) -> list[DuplicateAssessmentRecord]: ...
     def get_active_assignment(self, incident_id: UUID) -> AssignmentRecord | None: ...
     def save_assignment(self, assignment: AssignmentRecord) -> None: ...
 
@@ -107,8 +109,16 @@ class InMemoryRepository:
     def save_duplicate_assessment(self, assessment: DuplicateAssessmentRecord) -> None:
         self.duplicate_assessments.append(assessment)
 
-    def list_duplicate_assessments(self) -> list[DuplicateAssessmentRecord]:
-        return list(self.duplicate_assessments)
+    def list_duplicate_assessments(
+        self, incident_id: UUID | None = None
+    ) -> list[DuplicateAssessmentRecord]:
+        if incident_id is None:
+            return list(self.duplicate_assessments)
+        return [
+            item
+            for item in self.duplicate_assessments
+            if item.incident_id == incident_id
+        ]
 
     def get_active_assignment(self, incident_id: UUID) -> AssignmentRecord | None:
         active = {"ASSIGNED", "ACCEPTED", "EN_ROUTE", "IN_PROGRESS"}
@@ -396,8 +406,36 @@ class SupabaseRepository:
             },
         )
 
-    def list_duplicate_assessments(self) -> list[DuplicateAssessmentRecord]:
-        return []
+    def list_duplicate_assessments(
+        self, incident_id: UUID | None = None
+    ) -> list[DuplicateAssessmentRecord]:
+        extra_params = {"incident_id": f"eq.{incident_id}"} if incident_id else None
+        rows = self._fetch_all(
+            "duplicate_assessments",
+            "*",
+            "created_at.desc,id.asc",
+            extra_params=extra_params,
+        )
+        return [
+            DuplicateAssessmentRecord(
+                id=UUID(str(row["id"])),
+                incident_id=UUID(str(row["incident_id"])),
+                candidate_incident_id=UUID(str(row["candidate_incident_id"])),
+                status=str(row["status"]),  # type: ignore[arg-type]
+                assessment_version=str(row.get("assessment_version") or "geo-v1"),
+                assessment_evidence=(
+                    dict(row["assessment_evidence"])
+                    if isinstance(row.get("assessment_evidence"), dict)
+                    else {}
+                ),
+                created_at=(
+                    datetime.fromisoformat(str(row["created_at"]))
+                    if row.get("created_at")
+                    else datetime.utcnow()
+                ),
+            )
+            for row in rows
+        ]
 
     def get_active_assignment(self, incident_id: UUID) -> AssignmentRecord | None:
         rows = self._request(
