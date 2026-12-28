@@ -93,11 +93,8 @@ def compute_class_prf(
 
         precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-        f1 = (
-            (2.0 * precision * recall) / (precision + recall)
-            if (precision + recall) > 0.0
-            else 0.0
-        )
+        f1_denom = 2 * tp + fp + fn
+        f1 = (2 * tp) / f1_denom if f1_denom > 0 else 0.0
         results[cls_id] = {
             "precision": precision,
             "recall": recall,

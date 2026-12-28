@@ -1,6 +1,6 @@
 import pytest
 from src.detection.boxes import BoundingBox, Prediction
-from src.detection.matcher import GreedyMatcher
+from src.detection.matcher import GreedyMatcher, compute_class_prf
 
 def test_greedy_matcher_perfect_match():
     matcher = GreedyMatcher(iou_threshold=0.5)
@@ -34,9 +34,6 @@ def test_greedy_matcher_confusion_and_miss():
 
 
 def test_compute_class_prf_normal_and_zero_division():
-    import pytest
-    from src.detection.matcher import compute_class_prf
-
     summary = compute_class_prf(
         tp_counts={0: 8, 1: 0, 2: 0},
         fp_counts={0: 2, 1: 0, 2: 3},
@@ -50,10 +47,12 @@ def test_compute_class_prf_normal_and_zero_division():
 
 
 def test_compute_class_prf_rejects_negative_and_non_int():
-    import pytest
-    from src.detection.matcher import compute_class_prf
-
     with pytest.raises(ValueError, match="non-negative integer"):
         compute_class_prf({0: -1}, {0: 0}, {0: 0})
     with pytest.raises(ValueError, match="non-negative integer"):
         compute_class_prf({0: 1}, {0: True}, {0: 0})  # type: ignore[dict-item]
+
+
+def test_compute_class_prf_avoids_underflow_on_large_counts():
+    summary = compute_class_prf({0: 1}, {0: 10**200}, {0: 10**200})
+    assert summary[0]["f1"] > 0.0
