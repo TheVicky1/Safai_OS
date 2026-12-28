@@ -1,4 +1,5 @@
 """Validation utilities for YOLO annotation formatting and integrity."""
+import math
 from typing import List, Tuple, Dict, Any
 from pathlib import Path
 
@@ -44,11 +45,34 @@ def validate_split_ratios(
     """Validate that train/val/test splits are non-empty and meet minimum ratios.
 
     Returns a summary dict with total count and per-split percentages.
-    Raises ValueError on missing, negative, empty, or under-allocated splits.
+    Raises ValueError on missing, unexpected, negative, empty, or under-allocated splits.
     """
+    for name, threshold in (
+        ("min_val_ratio", min_val_ratio),
+        ("min_test_ratio", min_test_ratio),
+    ):
+        if (
+            isinstance(threshold, bool)
+            or not isinstance(threshold, (int, float))
+            or not math.isfinite(threshold)
+            or threshold < 0.0
+            or threshold > 1.0
+        ):
+            raise ValueError(
+                f"{name} must be a finite number in [0.0, 1.0], got {threshold!r}"
+            )
+    if min_val_ratio + min_test_ratio >= 1.0:
+        raise ValueError(
+            "min_val_ratio + min_test_ratio must be less than 1.0"
+        )
+
     missing = [name for name in REQUIRED_SPLITS if name not in split_counts]
     if missing:
         raise ValueError(f"Missing required split(s): {', '.join(missing)}")
+
+    unexpected = sorted(set(split_counts) - set(REQUIRED_SPLITS))
+    if unexpected:
+        raise ValueError(f"Unexpected split(s): {', '.join(unexpected)}")
 
     counts: Dict[str, int] = {}
     for name in REQUIRED_SPLITS:
