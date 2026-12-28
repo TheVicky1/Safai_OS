@@ -3,6 +3,7 @@ from src.detection.boxes import BoundingBox, Prediction
 from src.inference.postprocess import (
     apply_class_specific_nms,
     filter_by_confidence,
+    limit_detections,
     summarize_detections,
 )
 
@@ -97,3 +98,41 @@ def test_apply_class_specific_nms():
     ]
     kept = apply_class_specific_nms(preds, iou_threshold=0.5)
     assert len(kept) == 3
+
+
+def test_limit_detections_truncates_sorted_descending():
+    b = BoundingBox(0, 0, 1, 1)
+    preds = [
+        Prediction(b, 0, 0.2),
+        Prediction(b, 0, 0.9),
+        Prediction(b, 0, 0.5),
+        Prediction(b, 0, 0.7),
+    ]
+    result = limit_detections(preds, max_detections=2)
+    assert result == [preds[1], preds[3]]
+
+
+def test_limit_detections_zero_returns_empty():
+    b = BoundingBox(0, 0, 1, 1)
+    preds = [Prediction(b, 0, 0.9)]
+    assert limit_detections(preds, max_detections=0) == []
+
+
+def test_limit_detections_empty_input_returns_empty():
+    assert limit_detections([], max_detections=5) == []
+
+
+def test_limit_detections_larger_than_length_returns_all_sorted():
+    b = BoundingBox(0, 0, 1, 1)
+    preds = [
+        Prediction(b, 0, 0.3),
+        Prediction(b, 0, 0.8),
+    ]
+    result = limit_detections(preds, max_detections=10)
+    assert result == [preds[1], preds[0]]
+
+
+@pytest.mark.parametrize("bad", [-1, True, False, 1.5, "5"])
+def test_limit_detections_invalid_max_raises_value_error(bad):
+    with pytest.raises(ValueError):
+        limit_detections([], max_detections=bad)
