@@ -27,7 +27,7 @@ Never commit real credentials or expose server-only values to browser bundles.
 | Variable | Required | Description | Safe Default / Example |
 |---|---|---|---|
 | `SUPABASE_URL` | Yes for deployment | URL of the Supabase project. Local development uses the local Supabase instance. | `http://127.0.0.1:54321` |
-| `SUPABASE_PUBLISHABLE_KEY` | Yes for deployment | Supabase publishable key. Browser use is permitted only with Row Level Security (RLS) enabled. | Empty; configure with a publishable key. |
+| `SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable key required for local authentication and deployment. Browser use is permitted only with Row Level Security (RLS) enabled. | Empty; configure with a publishable key. |
 | `SUPABASE_SECRET_KEY` | Conditional | Privileged Supabase credential. Must remain server-only and must never be exposed to browser code. | Empty; configure through a secure secret store. |
 | `SUPABASE_DB_PASSWORD` | Conditional | Password for authorized database connections. Must remain server-only. | Empty; use the local Supabase credentials when needed. |
 | `GEMINI_API_KEY` | Conditional | Credential for accessing the Gemini AI provider. Server-only. | Empty until the integration requires it. |
