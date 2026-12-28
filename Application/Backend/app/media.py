@@ -64,6 +64,17 @@ class SupabaseMediaGateway:
     async def signed_upload(
         self, actor: Actor, incident_id: UUID, media_kind: str, filename: str
     ) -> dict[str, str]:
+        decoded_name = unquote(filename)
+        if (
+            not decoded_name
+            or decoded_name in {".", ".."}
+            or any(char in decoded_name for char in ("/", "\\", "%", "#", "?"))
+            or any(char in filename for char in ("/", "\\", "%", "#", "?"))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="invalid media filename",
+            )
         bucket = "incident-media" if media_kind == "REPORT" else "cleanup-evidence"
         path = f"{actor.actor_id}/{incident_id}/{filename}"
         return await self._sign(bucket, path, upload=True)
@@ -83,6 +94,13 @@ class SupabaseMediaGateway:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="invalid media object path",
             )
+        try:
+            UUID(segments[0])
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="invalid media object path",
+            ) from exc
 
         return await self._sign(bucket, object_path, upload=False)
 

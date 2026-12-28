@@ -79,16 +79,17 @@ async def test_signed_url_respects_configured_ttl(
     mock_post = AsyncMock(return_value=response)
     monkeypatch.setattr(gateway.client, "post", mock_post)
 
+    actor_id = uuid4()
     incident_id = uuid4()
-    object_path = f"{incident_id}/{incident_id}/test.png"
+    object_path = f"{actor_id}/{incident_id}/test.png"
 
     try:
         result = await gateway.signed_url(
-            actor=Mock(spec=Actor),
+            actor=Mock(spec=Actor, actor_id=actor_id),
             incident_id=incident_id,
             bucket="incident-media",
-            object_path=object_path
-            )
+            object_path=object_path,
+        )
 
         mock_post.assert_awaited_once()
 
@@ -125,7 +126,7 @@ async def test_analyze_draft_rejects_unsupported_types(client, content_type) -> 
     response = await client.post(
         url="/incidents/drafts/analyze",
         headers={"Authorization": "Bearer citizen"},
-        data={"incident_id" : str(uuid4())},
+        data={"incident_id": str(uuid4())},
         files={"file": ("sample.png", _make_image_bytes("PNG"), content_type)}
     )
 
@@ -219,6 +220,67 @@ async def test_signed_url_rejects_key_for_another_incident(
                 object_path=object_path,
             )
 
+        assert error.value.status_code == 400
+        mock_post.assert_not_called()
+    finally:
+        await gateway.client.aclose()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad_filename",
+    ["", ".", "..", "../secret.png", "dir/file.png", "a\\b.png", "a%2eb.png", "a?x=1"],
+)
+async def test_signed_upload_rejects_invalid_filename(
+    bad_filename: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    actor = Mock(spec=Actor)
+    actor.actor_id = uuid4()
+    gateway = SupabaseMediaGateway(
+        Settings(
+            supabase_url="https://storage.test",
+            supabase_service_role_key="test-key",
+        )
+    )
+    mock_post = AsyncMock()
+    monkeypatch.setattr(gateway.client, "post", mock_post)
+
+    try:
+        with pytest.raises(HTTPException) as error:
+            await gateway.signed_upload(
+                actor=actor,
+                incident_id=uuid4(),
+                media_kind="REPORT",
+                filename=bad_filename,
+            )
+        assert error.value.status_code == 400
+        mock_post.assert_not_called()
+    finally:
+        await gateway.client.aclose()
+
+
+@pytest.mark.anyio
+async def test_signed_url_rejects_non_uuid_actor_segment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    incident_id = uuid4()
+    gateway = SupabaseMediaGateway(
+        Settings(
+            supabase_url="https://storage.test",
+            supabase_service_role_key="test-key",
+        )
+    )
+    mock_post = AsyncMock()
+    monkeypatch.setattr(gateway.client, "post", mock_post)
+
+    try:
+        with pytest.raises(HTTPException) as error:
+            await gateway.signed_url(
+                actor=Mock(spec=Actor),
+                incident_id=incident_id,
+                bucket="incident-media",
+                object_path=f"not-a-uuid/{incident_id}/photo.png",
+            )
         assert error.value.status_code == 400
         mock_post.assert_not_called()
     finally:
