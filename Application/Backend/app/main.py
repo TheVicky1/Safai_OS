@@ -366,7 +366,7 @@ def create_app(
         "/incidents/{incident_id}/duplicates",
         response_model=list[DuplicateAssessmentRecord],
     )
-    async def incident_duplicates(
+    def incident_duplicates(
         incident_id: UUID,
         actor: Annotated[Actor, Depends(current_actor)],
         command: Annotated[CommandService, Depends(service)],
