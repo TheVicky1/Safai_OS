@@ -45,6 +45,7 @@ cd Safai_OS
 ```
 
 ### 2.2 Configure Python Virtual Environment
+
 #### On Windows (PowerShell):
 ```powershell
 # Set execution policy if script activation is restricted
@@ -87,7 +88,6 @@ SafaiOS includes a full local Supabase development environment with automated Po
 # Start local containers (PostgreSQL, Storage, Auth, Studio)
 supabase start
 ```
-
 Once started, you can access the local Supabase Studio dashboard at `http://127.0.0.1:54323`.
 
 ### 3.2 Apply Database Migrations
@@ -143,19 +143,15 @@ pre-commit run --all-files
 ---
 
 ## 5. Contribution Guidelines
-1. **Branching**: Create feature branches from `main` with semantic names:
 
+1. **Branching**: Create feature branches from `main` with semantic names:
    ```bash
    git checkout -b feat/enhance-driver-evidence-validation
    ```
-
 2. **Commit Messages**: Use conventional commit prefixes: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`.
-
 3. **Linear History**: Merge commits are prohibited on `main`. Always rebase onto upstream `main`:
-
    ```bash
    git fetch upstream
    git rebase upstream/main
    ```
-
 4. **Preservation Rule**: Never modify frozen ML checkpoints, dataset files, or frozen baseline parameters.
