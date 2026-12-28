@@ -132,7 +132,17 @@ def test_limit_detections_larger_than_length_returns_all_sorted():
     assert result == [preds[1], preds[0]]
 
 
+def test_limit_detections_tie_at_cutoff_keeps_input_order():
+    b = BoundingBox(0, 0, 1, 1)
+    first = Prediction(b, 0, 0.8)
+    second = Prediction(b, 0, 0.8)
+    result = limit_detections([first, second], max_detections=1)
+    assert len(result) == 1 and result[0] is first
+
+
 @pytest.mark.parametrize("bad", [-1, True, False, 1.5, "5"])
 def test_limit_detections_invalid_max_raises_value_error(bad):
+    b = BoundingBox(0, 0, 1, 1)
+    preds = [Prediction(b, 0, 0.9)]
     with pytest.raises(ValueError):
-        limit_detections([], max_detections=bad)
+        limit_detections(preds, max_detections=bad)
