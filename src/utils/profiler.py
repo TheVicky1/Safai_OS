@@ -1,6 +1,8 @@
 """Latency and throughput profiling timer using Python standard library."""
-from typing import List, Dict
+from contextlib import contextmanager
+from typing import List, Dict, Iterator
 import math
+import time
 
 
 def _percentile(sorted_samples: List[float], quantile: float) -> float:
@@ -39,6 +41,20 @@ class LatencyProfiler:
 
     def record(self, elapsed_ms: float) -> None:
         self.measurements.append(elapsed_ms)
+
+    def reset(self) -> None:
+        """Clear all recorded latency measurements."""
+        self.measurements.clear()
+
+    @contextmanager
+    def track(self) -> Iterator[None]:
+        """Measure elapsed wall time for a code block in milliseconds."""
+        start = time.perf_counter()
+        try:
+            yield
+        finally:
+            elapsed_ms = (time.perf_counter() - start) * 1000.0
+            self.record(elapsed_ms)
 
     def stats(self) -> Dict[str, float]:
         if not self.measurements:

@@ -1,4 +1,5 @@
 import json
+import time
 import pytest
 from src.utils.profiler import LatencyProfiler, summarize_latencies_ms
 
@@ -13,6 +14,45 @@ def test_latency_profiler():
     assert stats["mean_ms"] == pytest.approx(16.4)
     assert stats["median_ms"] == pytest.approx(15.0)
     assert stats["fps"] == pytest.approx(1000.0 / 16.4)
+
+
+def test_latency_profiler_reset():
+    prof = LatencyProfiler()
+    prof.record(10.0)
+    prof.record(20.0)
+    assert prof.stats()["count"] == 2
+
+    prof.reset()
+    assert prof.measurements == []
+    assert prof.stats() == {
+        "count": 0,
+        "mean_ms": 0.0,
+        "median_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0,
+        "fps": 0.0,
+    }
+
+
+def test_latency_profiler_track_records_positive_elapsed_ms():
+    prof = LatencyProfiler()
+    with prof.track():
+        time.sleep(0.005)
+
+    stats = prof.stats()
+    assert stats["count"] == 1
+    assert prof.measurements[0] > 0.0
+    assert stats["mean_ms"] > 0.0
+
+
+def test_latency_profiler_track_records_on_exception():
+    prof = LatencyProfiler()
+    with pytest.raises(RuntimeError, match="boom"):
+        with prof.track():
+            raise RuntimeError("boom")
+
+    assert len(prof.measurements) == 1
+    assert prof.measurements[0] >= 0.0
 
 
 def test_summarize_latencies_ms_deterministic():
