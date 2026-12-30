@@ -1,4 +1,5 @@
 """Postprocessing utilities for filtering, summarizing, and suppressing predictions."""
+import math
 from typing import List
 from src.detection.boxes import Prediction
 
@@ -68,3 +69,30 @@ def apply_class_specific_nms(predictions: List[Prediction], iou_threshold: float
                     if sorted_preds[i].box.iou(sorted_preds[j].box) >= iou_threshold:
                         suppressed[j] = True
     return kept
+
+
+def limit_detections(
+    predictions: List[Prediction], max_detections: int = 100
+) -> List[Prediction]:
+    """Return the top ``max_detections`` predictions sorted by descending confidence.
+
+    Validate that ``max_detections`` is a non-boolean integer >= 0, raising
+    ``ValueError`` otherwise. ``max_detections == 0`` or empty input returns
+    an empty list.
+    """
+    if (
+        isinstance(max_detections, bool)
+        or not isinstance(max_detections, int)
+        or max_detections < 0
+    ):
+        raise ValueError("max_detections must be a non-boolean integer >= 0")
+    if max_detections == 0 or not predictions:
+        return []
+    for p in predictions:
+        if not math.isfinite(p.confidence):
+            raise ValueError(
+                f"Prediction confidence must be finite, got {p.confidence!r}"
+            )
+    return sorted(predictions, key=lambda p: p.confidence, reverse=True)[
+        :max_detections
+    ]
