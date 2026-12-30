@@ -15,6 +15,8 @@
 **Join the Mission to Build Clean, Transparent, and Intelligent Cities**
 
 [![Contributions Welcome](https://img.shields.io/badge/Contributions-Welcome-brightgreen.svg?style=flat-square)](https://github.com/TheVicky1/Safai_OS/issues)
+[![Active Contributors](https://img.shields.io/badge/Active_Contributors-28-00c853.svg?style=flat-square)](https://github.com/TheVicky1/Safai_OS/blob/main/CONTRIBUTORS.md)
+[![Open Issues](https://img.shields.io/badge/Open_Issues-25-blue.svg?style=flat-square)](https://github.com/TheVicky1/Safai_OS/issues)
 [![First Timers Friendly](https://img.shields.io/badge/First--Timers--Only-Friendly-7057ff.svg?style=flat-square)](https://github.com/TheVicky1/Safai_OS/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 [![Hacktoberfest](https://img.shields.io/badge/Hacktoberfest-2026-ff79c6.svg?style=flat-square)](https://hacktoberfest.com/)
 
@@ -89,22 +91,30 @@ Then visit GitHub and click **Compare & pull request**! Link your issue in the d
 
 ---
 
-## 🎯 Curated Good First Issues Catalog
+## 🎯 Browse Open Issues by Label & Area
 
-> **Live Issue Tracker:** Browse all **25 open issues** on the [GitHub Issues page](https://github.com/TheVicky1/Safai_OS/issues).
+> **Live Issue Tracker:** Browse all **25 open issues** on the [GitHub Issues page](https://github.com/TheVicky1/Safai_OS/issues). Every issue includes exact target files, step-by-step instructions, and clear acceptance criteria.
 
-Below are example self-contained micro-contributions ideal for first-time contributors:
+### By Experience Level
+| Label | Best For | Direct Link |
+| :--- | :--- | :--- |
+| `first-timers-only` | Your very first open-source PR (10-20 min) | [Browse `first-timers-only`](https://github.com/TheVicky1/Safai_OS/labels/first-timers-only) |
+| `good first issue` | Beginner-friendly scoped enhancements & tests | [Browse `good first issue`](https://github.com/TheVicky1/Safai_OS/labels/good%20first%20issue) |
+| `beginner-friendly` | Guided tasks with clear file pointers | [Browse `beginner-friendly`](https://github.com/TheVicky1/Safai_OS/labels/beginner-friendly) |
+| `quick-win` | Small, self-contained single-file improvements | [Browse `quick-win`](https://github.com/TheVicky1/Safai_OS/labels/quick-win) |
+| `up-for-grabs` / `hacktoberfest` | Open community tasks ready to claim | [Browse `up-for-grabs`](https://github.com/TheVicky1/Safai_OS/labels/up-for-grabs) |
 
-| Issue ID | Area | Target File | Scope of Work | Difficulty |
-| :---: | :--- | :--- | :--- | :---: |
-| **GFI-01** | Documentation | `docs/API.md` | Add JSON schema example for `/api/v1/detect` with 5 sample output boxes. | Easy (15 min) |
-| **GFI-02** | Test Utilities | `tests/test_detection_boxes.py` | Add unit test verifying that bounding boxes with zero width raise a clean ValueError. | Easy (20 min) |
-| **GFI-03** | Python Package | `src/safaios/utils.py` | Add a helper function `format_confidence_percentage(conf: float) -> str`. | Easy (15 min) |
-| **GFI-04** | Documentation | `docs/DEPLOYMENT.md` | Add hardware requirement table comparing Raspberry Pi 5 vs Jetson Orin Nano. | Easy (20 min) |
-| **GFI-05** | Python Logging | `src/safaios/logger.py` | Add ISO-8601 UTC timestamp formatting in standard JSON log output. | Easy (25 min) |
-| **GFI-06** | Test Coverage | `tests/test_dataset_validator.py`| Add test asserting invalid class IDs (> 4) trigger immediate rejection. | Easy (20 min) |
-| **GFI-07** | Documentation | `docs/ARCHITECTURE.md` | Add latency benchmark comparison table across CPU vs GPU vs TensorRT. | Easy (25 min) |
-| **GFI-08** | SQL / Database | `supabase/tests/` | Add pgTAP test asserting notification read timestamps cannot be set in the future. | Medium (35 min) |
+### By Technical Domain
+| Domain | Target Directories | Direct Link |
+| :--- | :--- | :--- |
+| **AI / Computer Vision** | `src/`, `tests/` | [Browse `area:ai-ml`](https://github.com/TheVicky1/Safai_OS/labels/area%3Aai-ml) |
+| **Backend API (FastAPI)** | `Application/Backend/` | [Browse `area:backend`](https://github.com/TheVicky1/Safai_OS/labels/area%3Abackend) |
+| **Frontend UI (React / TS)** | `Application/Shared/`, `Citizen/`, `Driver/`, `Admin/` | [Browse `area:frontend`](https://github.com/TheVicky1/Safai_OS/labels/area%3Afrontend) |
+| **Database & pgTAP** | `supabase/migrations/`, `supabase/tests/` | [Browse `area:database`](https://github.com/TheVicky1/Safai_OS/labels/area%3Adatabase) |
+| **Security & Hardening** | RLS policies, auth, rate limiting, media guards | [Browse `area:security`](https://github.com/TheVicky1/Safai_OS/labels/area%3Asecurity) |
+| **Testing & QA** | Pytest, Vitest, pgTAP suites | [Browse `area:testing`](https://github.com/TheVicky1/Safai_OS/labels/area%3Atesting) |
+| **DevOps & CI/CD** | `docker-compose.yml`, `.github/workflows/` | [Browse `area:tooling`](https://github.com/TheVicky1/Safai_OS/labels/area%3Atooling) |
+| **Documentation** | `docs/`, `wiki/`, `README.md` | [Browse `area:documentation`](https://github.com/TheVicky1/Safai_OS/labels/area%3Adocumentation) |
 
 ---
 
