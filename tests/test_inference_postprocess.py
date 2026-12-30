@@ -146,3 +146,10 @@ def test_limit_detections_invalid_max_raises_value_error(bad):
     preds = [Prediction(b, 0, 0.9)]
     with pytest.raises(ValueError):
         limit_detections(preds, max_detections=bad)
+
+
+def test_limit_detections_rejects_non_finite_confidence():
+    b = BoundingBox(0, 0, 1, 1)
+    preds = [Prediction(b, 0, float("nan"))]
+    with pytest.raises(ValueError, match="finite"):
+        limit_detections(preds, max_detections=1)
