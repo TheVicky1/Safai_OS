@@ -45,11 +45,21 @@ class E002InferenceAdapter:
         return self._detector is not None
 
     def verify_checkpoint(self) -> None:
+        expected = self._settings.e002_expected_sha256.strip()
+        if not expected:
+            raise RuntimeError("E002 expected SHA-256 checksum is not configured")
         path = self._settings.e002_weights_path
         if not path.is_file():
             raise RuntimeError("E002 checkpoint is unavailable")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest.lower() != self._settings.e002_expected_sha256.lower():
+        with path.open("rb") as fh:
+            if hasattr(hashlib, "file_digest"):
+                digest = hashlib.file_digest(fh, "sha256").hexdigest()
+            else:
+                hasher = hashlib.sha256()
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+                digest = hasher.hexdigest()
+        if digest.lower() != expected.lower():
             raise RuntimeError("E002 checkpoint integrity verification failed")
         self._hash_verified = True
 
