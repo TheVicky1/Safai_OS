@@ -51,8 +51,13 @@ def format_distribution_markdown(
             if class_names is not None and class_id in class_names
             else str(class_id)
         )
-        label = raw_label.replace("|", r"\|")
-        count = int(entry.get("count", 0))
+        label = (
+            raw_label.replace("\r\n", " ")
+            .replace("\n", " ")
+            .replace("\r", " ")
+            .replace("|", r"\|")
+        )
+        count = int(entry.get("count") or 0)
         if "proportion" in entry:
             proportion = float(entry["proportion"])
         else:

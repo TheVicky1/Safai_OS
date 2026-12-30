@@ -59,3 +59,11 @@ def test_format_distribution_markdown_zero_instances():
         "- Total instances: 0",
         "- Imbalance ratio: 0.00",
     ])
+
+
+def test_format_distribution_markdown_normalizes_multiline_labels():
+    stats = compute_class_distribution([0], num_classes=1)
+    md = format_distribution_markdown(
+        stats, class_names={0: "plastic\nmetal\r\ncan|jar"}
+    )
+    assert "| plastic metal can\\|jar | 1 | 100.0% |" in md
