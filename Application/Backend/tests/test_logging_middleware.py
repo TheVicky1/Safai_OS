@@ -78,6 +78,34 @@ def structured_records(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]
     ]
 
 
+def make_raw_scope(request_id: bytes) -> dict[str, Any]:
+    return {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "method": "GET",
+        "path": "/health",
+        "headers": [(b"x-request-id", request_id)],
+    }
+
+
+def assert_generated_uuid(value: str) -> None:
+    assert value
+    assert str(uuid.UUID(value)) == value
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "request_id",
+    ["req-123", "mixed-case-id", "trace:span_1.2-3", "a" * 128],
+)
+async def test_valid_request_ids_are_preserved(
+    request_id: str,
+) -> None:
+    app = RequestLoggingMiddleware(RecordingApp(status_code=200))
+    sent = await invoke(app, make_raw_scope(request_id.encode()))
+    assert response_header(sent, b"x-request-id") == request_id.encode()
+
+
 @pytest.mark.anyio
 async def test_incoming_request_id_is_preserved_on_response_and_log_record(
     caplog: pytest.LogCaptureFixture,
@@ -177,6 +205,37 @@ async def test_exceptions_propagate_without_logging_a_record(
         with pytest.raises(RuntimeError, match="boom"):
             await invoke(app, make_scope(method="GET", path="/health"))
     assert structured_records(caplog) == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "raw_request_id",
+    [
+        b"\xff\xfe",
+        b"bad\xffid",
+        b"req-123\r\nX-Injected: yes",
+        b"line\nbreak",
+        b"a" * 129,
+    ],
+    ids=["invalid-utf8", "invalid-utf8-suffix", "crlf", "newline", "oversized"],
+)
+async def test_invalid_request_ids_fall_back_to_generated_uuid(
+    caplog: pytest.LogCaptureFixture, raw_request_id: bytes
+) -> None:
+    app = RequestLoggingMiddleware(RecordingApp(status_code=200))
+    with caplog.at_level(logging.INFO, logger="safaios.request"):
+        sent = await invoke(app, make_raw_scope(raw_request_id))
+    header_bytes = response_header(sent, b"x-request-id")
+    x_headers = [
+        value for key, value in sent[0]["headers"] if key.lower() == b"x-request-id"
+    ]
+    assert x_headers == [header_bytes]
+    generated = header_bytes.decode()
+    assert_generated_uuid(generated)
+    assert raw_request_id not in header_bytes
+    records = structured_records(caplog)
+    assert len(records) == 1
+    assert records[0]["request_id"] == generated
 
 
 @pytest.mark.anyio
