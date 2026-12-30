@@ -11,6 +11,31 @@ def horizontal_flip_bbox(box: BoundingBox) -> BoundingBox:
         ymax=box.ymax
     )
 
+def vertical_flip_bbox(box: BoundingBox) -> BoundingBox:
+    """Computes vertically flipped normalized coordinates (y' = 1 - y)."""
+    return BoundingBox(
+        xmin=box.xmin,
+        ymin=1.0 - box.ymax,
+        xmax=box.xmax,
+        ymax=1.0 - box.ymin
+    )
+
+def rotate_90_bbox(box: BoundingBox, clockwise: bool = True) -> BoundingBox:
+    """Rotates a normalized [0.0, 1.0] bounding box by 90 degrees."""
+    if clockwise:
+        return BoundingBox(
+            xmin=1.0 - box.ymax,
+            ymin=box.xmin,
+            xmax=1.0 - box.ymin,
+            ymax=box.xmax
+        )
+    return BoundingBox(
+        xmin=box.ymin,
+        ymin=1.0 - box.xmax,
+        xmax=box.ymax,
+        ymax=1.0 - box.xmin
+    )
+
 def scale_bbox(box: BoundingBox, scale_x: float, scale_y: float) -> BoundingBox:
     """Scales a bounding box relative to its center."""
     cx, cy, w, h = box.to_xywh()
