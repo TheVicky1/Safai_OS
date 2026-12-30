@@ -104,7 +104,7 @@ select is_empty(
       and created_at >= now() - interval '30 days'
       and pg_temp.haversine_meters(28.620000, 77.209000, latitude::float8, longitude::float8) <= 100
   $$,
-  'a report about 530 m from every incident has no matches'
+  'a report about 678 m from every incident has no matches'
 );
 
 select * from finish();
