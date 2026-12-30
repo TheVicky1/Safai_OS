@@ -132,6 +132,74 @@ async def test_expired_token_response_does_not_leak_internals() -> None:
         assert leaked not in response.text
 
 
+# Missing configuration and malformed subjects
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("supabase_url", "publishable_key", "service_role_key"),
+    [
+        ("", "", ""),
+        ("https://example.supabase.co", "", SERVICE_KEY),
+    ],
+)
+async def test_missing_auth_config_returns_503_without_calling_supabase(
+    supabase_url: str, publishable_key: str, service_role_key: str
+) -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"id": str(USER_ID)})
+
+    settings = Settings(
+        _env_file=None,
+        supabase_url=supabase_url,
+        supabase_publishable_key=SecretStr(publishable_key),
+        supabase_service_role_key=SecretStr(service_role_key),
+    )
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        gateway = SupabaseAuthGateway(settings, client=http)
+        with pytest.raises(HTTPException) as error:
+            await gateway.authenticate("some-token")
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "authentication is not configured"
+    assert calls == 0
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("upstream_status", [400, 401, 403, 500])
+async def test_non_200_auth_user_response_returns_401(upstream_status: int) -> None:
+    async with fake_supabase(upstream_status, {"msg": "upstream failure"}) as http:
+        with pytest.raises(HTTPException) as error:
+            await supabase_gateway(http).authenticate("bad-token")
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "invalid authentication token"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "user_body",
+    [
+        {},
+        {"id": ""},
+        {"id": "not-a-uuid"},
+    ],
+)
+async def test_missing_or_malformed_subject_uuid_returns_401(
+    user_body: dict[str, object],
+) -> None:
+    async with fake_supabase(user_status=200, user_body=user_body) as http:
+        with pytest.raises(HTTPException) as error:
+            await supabase_gateway(http).authenticate("valid-token-bad-subject")
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "invalid authentication subject"
+
+
 # Server-side roles
 
 
