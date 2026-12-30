@@ -475,7 +475,7 @@ SafaiOS is built with care by an open-source community dedicated to autonomous m
 
 <div align="center">
 
-[![Contributors Count](https://img.shields.io/badge/Active_Contributors-24-00c853?style=for-the-badge&logo=github)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
+[![Contributors Count](https://img.shields.io/badge/Active_Contributors-28-00c853?style=for-the-badge&logo=github)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
 <!-- CONTRIBUTORS-LIST:START -->
 <table>
@@ -510,6 +510,10 @@ SafaiOS is built with care by an open-source community dedicated to autonomous m
     <td align="center"><a href="https://github.com/Anik-Chowdhury"><img src="https://avatars.githubusercontent.com/u/54977516?v=4&s=128" width="64" alt="Anik-Chowdhury"/><br /><sub><b>@Anik-Chowdhury</b></sub></a></td>
     <td align="center"><a href="https://github.com/TotallyLe1gitAccount"><img src="https://avatars.githubusercontent.com/u/161236064?v=4&s=128" width="64" alt="TotallyLe1gitAccount"/><br /><sub><b>@TotallyLe1gitAccount</b></sub></a></td>
     <td align="center"><a href="https://github.com/supriya150207"><img src="https://avatars.githubusercontent.com/u/217093487?v=4&s=128" width="64" alt="supriya150207"/><br /><sub><b>@supriya150207</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Beehtrix"><img src="https://avatars.githubusercontent.com/u/26940511?v=4&s=128" width="64" alt="Beehtrix"/><br /><sub><b>@Beehtrix</b></sub></a></td>
+    <td align="center"><a href="https://github.com/1215harsha"><img src="https://avatars.githubusercontent.com/u/165263149?v=4&s=128" width="64" alt="1215harsha"/><br /><sub><b>@1215harsha</b></sub></a></td>
+    <td align="center"><a href="https://github.com/zok213"><img src="https://avatars.githubusercontent.com/u/85716011?v=4&s=128" width="64" alt="zok213"/><br /><sub><b>@zok213</b></sub></a></td>
+    <td align="center"><a href="https://github.com/shaerlimtiaco"><img src="https://avatars.githubusercontent.com/u/356071025?v=4&s=128" width="64" alt="shaerlimtiaco"/><br /><sub><b>@shaerlimtiaco</b></sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS-LIST:END -->

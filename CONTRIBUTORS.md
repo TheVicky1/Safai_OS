@@ -18,7 +18,7 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 
 <div align="center">
 
-[![Contributors Count](https://img.shields.io/badge/Active_Contributors-24-00c853?style=for-the-badge&logo=github)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
+[![Contributors Count](https://img.shields.io/badge/Active_Contributors-28-00c853?style=for-the-badge&logo=github)](https://github.com/TheVicky1/Safai_OS/graphs/contributors)
 
 <!-- CONTRIBUTORS-LIST:START -->
 <table>
@@ -53,6 +53,10 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
     <td align="center"><a href="https://github.com/Anik-Chowdhury"><img src="https://avatars.githubusercontent.com/u/54977516?v=4&s=128" width="64" alt="Anik-Chowdhury"/><br /><sub><b>@Anik-Chowdhury</b></sub></a></td>
     <td align="center"><a href="https://github.com/TotallyLe1gitAccount"><img src="https://avatars.githubusercontent.com/u/161236064?v=4&s=128" width="64" alt="TotallyLe1gitAccount"/><br /><sub><b>@TotallyLe1gitAccount</b></sub></a></td>
     <td align="center"><a href="https://github.com/supriya150207"><img src="https://avatars.githubusercontent.com/u/217093487?v=4&s=128" width="64" alt="supriya150207"/><br /><sub><b>@supriya150207</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Beehtrix"><img src="https://avatars.githubusercontent.com/u/26940511?v=4&s=128" width="64" alt="Beehtrix"/><br /><sub><b>@Beehtrix</b></sub></a></td>
+    <td align="center"><a href="https://github.com/1215harsha"><img src="https://avatars.githubusercontent.com/u/165263149?v=4&s=128" width="64" alt="1215harsha"/><br /><sub><b>@1215harsha</b></sub></a></td>
+    <td align="center"><a href="https://github.com/zok213"><img src="https://avatars.githubusercontent.com/u/85716011?v=4&s=128" width="64" alt="zok213"/><br /><sub><b>@zok213</b></sub></a></td>
+    <td align="center"><a href="https://github.com/shaerlimtiaco"><img src="https://avatars.githubusercontent.com/u/356071025?v=4&s=128" width="64" alt="shaerlimtiaco"/><br /><sub><b>@shaerlimtiaco</b></sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS-LIST:END -->
@@ -68,10 +72,14 @@ The badge and avatar gallery below fetch live data automatically from GitHub whe
 As community pull requests are accepted and merged into SafaiOS, contributors are permanently honored here in our Hall of Fame:
 
 ### 🔌 API, Schemas & Backend
-- **Lucas Longo** ([@monchorox](https://github.com/monchorox)) ([#177](https://github.com/TheVicky1/Safai_OS/pull/177), [#178](https://github.com/TheVicky1/Safai_OS/pull/178), [#179](https://github.com/TheVicky1/Safai_OS/pull/179), [#180](https://github.com/TheVicky1/Safai_OS/pull/180)) - *Added `GET /incidents/{id}/evidence` and `GET /incidents/{id}/duplicates` endpoints, deterministic `validate_split_ratios` helper, and `compute_class_prf` metrics*
+- **Lucas Longo** ([@monchorox](https://github.com/monchorox)) ([#177](https://github.com/TheVicky1/Safai_OS/pull/177), [#178](https://github.com/TheVicky1/Safai_OS/pull/178), [#179](https://github.com/TheVicky1/Safai_OS/pull/179), [#180](https://github.com/TheVicky1/Safai_OS/pull/180), [#194](https://github.com/TheVicky1/Safai_OS/pull/194), [#195](https://github.com/TheVicky1/Safai_OS/pull/195)) - *Added incident evidence/duplicates endpoints, split ratio validation, per-class PRF metrics, `LatencyProfiler.track()`, and Markdown class-distribution formatting*
+- **Beehtrix** ([@Beehtrix](https://github.com/Beehtrix)) ([#193](https://github.com/TheVicky1/Safai_OS/pull/193)) - *Sanitized incoming `X-Request-ID` headers in `RequestLoggingMiddleware` to prevent log injection and decode errors*
+- **Harsha** ([@1215harsha](https://github.com/1215harsha)) ([#192](https://github.com/TheVicky1/Safai_OS/pull/192)) - *Replaced deprecated `datetime.utcnow()` and normalized verification deadlines to UTC in `VerificationExpiryWorker`*
 - **Isaias Morais** ([@Isaias-Morais](https://github.com/Isaias-Morais)) ([#37](https://github.com/TheVicky1/Safai_OS/pull/37)) - *Implemented Pydantic v2 health check and system telemetry schemas (`ComponentStatus`, `HealthResponse`) in `src/schemas/health.py` with expanded unit tests and explicit `pydantic` dependency declarations*
 
 ### 🧪 Testing, Fixtures & Tooling
+- **zok213** ([@zok213](https://github.com/zok213)) ([#191](https://github.com/TheVicky1/Safai_OS/pull/191)) - *Added `limit_detections` top-K filtering helper and unit tests in `src/inference/postprocess.py`*
+- **shaerlimtiaco** ([@shaerlimtiaco](https://github.com/shaerlimtiaco)) ([#190](https://github.com/TheVicky1/Safai_OS/pull/190)) - *Added pgTAP spatial verification tests for nearby open incidents radius filtering in `supabase/tests/nearby_open_incidents.test.sql`*
 - **Anik Chowdhury** ([@Anik-Chowdhury](https://github.com/Anik-Chowdhury)) ([#182](https://github.com/TheVicky1/Safai_OS/pull/182)) - *Implemented `assess_image_quality` blur, darkness, and overexposure pre-check helper and unit tests in `src/utils/image_quality.py`*
 - **TotallyLe1gitAccount** ([@TotallyLe1gitAccount](https://github.com/TotallyLe1gitAccount)) ([#181](https://github.com/TheVicky1/Safai_OS/pull/181)) - *Added signed-URL path traversal validation and media security tests in `Application/Backend/app/media.py` and `test_media_security.py`*
 - **Henri Valle** ([@henrivalle](https://github.com/henrivalle)) ([#47](https://github.com/TheVicky1/Safai_OS/pull/47), [#48](https://github.com/TheVicky1/Safai_OS/pull/48)) - *Added deterministic Pillow synthetic waste-scene fixture (`tests/fixtures/synthetic_images.py`) and beginner-friendly object detection metrics glossary in `docs/EVALUATION_METHODOLOGY.md`*
