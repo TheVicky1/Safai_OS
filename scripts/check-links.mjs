@@ -7,12 +7,14 @@ import path from 'path';
 const DOC_PATHS = [
   'README.md',
   'CONTRIBUTING.md',
+  'CONTRIBUTORS.md',
   'CODE_OF_CONDUCT.md',
   'SECURITY.md',
-  'SUPPORT.md'
+  'SUPPORT.md',
+  'Application/README.md'
 ];
 
-const SCAN_DIRS = ['wiki', 'docs'];
+const SCAN_DIRS = ['wiki', 'docs', 'Application/Documentation'];
 
 function collectMarkdownFiles() {
   const mdFiles = [];
