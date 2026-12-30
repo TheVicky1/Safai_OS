@@ -86,13 +86,13 @@ def limit_detections(
         or max_detections < 0
     ):
         raise ValueError("max_detections must be a non-boolean integer >= 0")
+    if max_detections == 0 or not predictions:
+        return []
     for p in predictions:
         if not math.isfinite(p.confidence):
             raise ValueError(
                 f"Prediction confidence must be finite, got {p.confidence!r}"
             )
-    if max_detections == 0 or not predictions:
-        return []
     return sorted(predictions, key=lambda p: p.confidence, reverse=True)[
         :max_detections
     ]
