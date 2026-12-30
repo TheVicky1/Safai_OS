@@ -35,6 +35,15 @@ def test_checkpoint_hash_mismatch_fails_closed(tmp_path) -> None:
     with pytest.raises(RuntimeError, match="integrity"):
         adapter.verify_checkpoint()
 
+def test_checkpoint_empty_expected_sha256_fails_closed(tmp_path) -> None:
+    weights = tmp_path / "best.pt"
+    weights.write_bytes(b"expected")
+    adapter = E002InferenceAdapter(
+        Settings(e002_weights_path=weights, e002_expected_sha256="   "),
+        detector_factory=FakeDetector,
+    )
+    with pytest.raises(RuntimeError, match="not configured"):
+        adapter.verify_checkpoint()
 
 def test_prediction_maps_to_detection_response(tmp_path) -> None:
     weights = tmp_path / "best.pt"
