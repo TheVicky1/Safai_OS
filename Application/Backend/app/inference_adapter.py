@@ -52,7 +52,13 @@ class E002InferenceAdapter:
         if not path.is_file():
             raise RuntimeError("E002 checkpoint is unavailable")
         with path.open("rb") as fh:
-            digest = hashlib.file_digest(fh, "sha256").hexdigest()
+            if hasattr(hashlib, "file_digest"):
+                digest = hashlib.file_digest(fh, "sha256").hexdigest()
+            else:
+                hasher = hashlib.sha256()
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+                digest = hasher.hexdigest()
         if digest.lower() != expected.lower():
             raise RuntimeError("E002 checkpoint integrity verification failed")
         self._hash_verified = True

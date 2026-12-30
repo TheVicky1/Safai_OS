@@ -35,6 +35,7 @@ def test_checkpoint_hash_mismatch_fails_closed(tmp_path) -> None:
     with pytest.raises(RuntimeError, match="integrity"):
         adapter.verify_checkpoint()
 
+
 def test_checkpoint_empty_expected_sha256_fails_closed(tmp_path) -> None:
     weights = tmp_path / "best.pt"
     weights.write_bytes(b"expected")
@@ -44,6 +45,7 @@ def test_checkpoint_empty_expected_sha256_fails_closed(tmp_path) -> None:
     )
     with pytest.raises(RuntimeError, match="not configured"):
         adapter.verify_checkpoint()
+
 
 def test_prediction_maps_to_detection_response(tmp_path) -> None:
     weights = tmp_path / "best.pt"
