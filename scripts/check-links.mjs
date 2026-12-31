@@ -7,12 +7,14 @@ import path from 'path';
 const DOC_PATHS = [
   'README.md',
   'CONTRIBUTING.md',
+  'CONTRIBUTORS.md',
   'CODE_OF_CONDUCT.md',
   'SECURITY.md',
-  'SUPPORT.md'
+  'SUPPORT.md',
+  'Application/README.md'
 ];
 
-const SCAN_DIRS = ['wiki', 'docs'];
+const SCAN_DIRS = ['wiki', 'docs', 'Application/Documentation'];
 
 function collectMarkdownFiles() {
   const mdFiles = [];
@@ -40,12 +42,14 @@ function collectMarkdownFiles() {
 }
 
 const files = collectMarkdownFiles();
+const applicationRoot = path.resolve('Application') + path.sep;
 let brokenCount = 0;
 
 for (const filePath of files) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const fileDir = path.dirname(filePath);
   const isWikiFile = filePath.includes(path.sep + 'wiki' + path.sep) || filePath.endsWith(path.sep + 'wiki');
+  const isApplicationDoc = filePath.startsWith(applicationRoot);
 
   // Match [text](target) excluding images ![text](target)
   const linkRegex = /(?<!!)\[([^\]]+)\]\(([^)]+)\)/g;
@@ -84,8 +88,8 @@ for (const filePath of files) {
       }
     }
 
-    // Also check relative to workspace root
-    if (!exists) {
+    // Also check relative to workspace root (except Application docs, which must resolve relative to the file)
+    if (!exists && !isApplicationDoc) {
       const rootRelative = path.resolve(process.cwd(), targetPath);
       if (fs.existsSync(rootRelative)) {
         exists = true;
