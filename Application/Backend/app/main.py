@@ -16,6 +16,7 @@ from fastapi import (
     Header,
     HTTPException,
     Query,
+    Response,
     Request,
     UploadFile,
     status,
@@ -25,7 +26,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from src.schemas.health import ComponentStatus, HealthResponse
+from src.schemas.health import ComponentStatus, HealthResponse, ReadinessResponse
 
 from .auth import (
     AuthGateway,
@@ -273,6 +274,31 @@ def create_app(
                 latency_ms=0.0,
                 message="configured" if configured else "not configured",
             ),
+        )
+
+    @app.get("/health/ready", response_model=ReadinessResponse)
+    async def health_ready(request: Request, response: Response):
+        inference_ready = request.app.state.inference.is_ready
+        settings = request.app.state.settings
+        storage_configured = bool(
+            settings.supabase_service_role_key.get_secret_value()
+            and
+            settings.supabase_url
+        )
+
+        is_ready = inference_ready and storage_configured
+        if not is_ready:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+        response_status = (
+            "ready" if is_ready
+            else "degraded"
+        )
+
+        return ReadinessResponse(
+            status=response_status,
+            inference_ready=inference_ready,
+            storage_configured=storage_configured
         )
 
     @app.get("/auth/me")

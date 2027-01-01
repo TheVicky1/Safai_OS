@@ -44,6 +44,10 @@ class E002InferenceAdapter:
     def loaded(self) -> bool:
         return self._detector is not None
 
+    @property
+    def is_ready(self) -> bool:
+        return self._hash_verified
+
     def verify_checkpoint(self) -> None:
         path = self._settings.e002_weights_path
         if not path.is_file():
