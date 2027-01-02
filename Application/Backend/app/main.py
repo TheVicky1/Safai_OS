@@ -1,6 +1,7 @@
 """FastAPI entry point for trusted SafaiOS backend commands."""
 
 import asyncio
+import logging
 from datetime import datetime, timezone
 import time
 from contextlib import asynccontextmanager
@@ -17,6 +18,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
     status,
 )
@@ -25,7 +27,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from src.schemas.health import ComponentStatus, HealthResponse
+from src.schemas.health import ComponentStatus, HealthResponse, ReadinessResponse
 
 from .auth import (
     AuthGateway,
@@ -36,7 +38,7 @@ from .auth import (
 )
 from .commands import CommandService
 from .config import Settings, validate_startup_config
-from .inference_adapter import E002InferenceAdapter
+from .inference_adapter import CheckpointVerificationError, E002InferenceAdapter
 from .logging_middleware import RequestLoggingMiddleware
 from .media import MediaGateway, SupabaseMediaGateway, sanitize_image_bytes
 from .models import (
@@ -62,6 +64,8 @@ from .repository import (
 )
 from .rate_limit import RateLimiter
 from .workers.verification_expiry import VerificationExpiryWorker
+
+logger = logging.getLogger(__name__)
 
 SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
     ("X-Content-Type-Options", "nosniff"),
@@ -182,9 +186,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # Verify the frozen checkpoint before an inference-capable process serves.
         if app.state.inference is inference:
-            inference.verify_checkpoint()
+            try:
+                inference.verify_checkpoint()
+            except (OSError, CheckpointVerificationError):
+                logger.warning("E002 checkpoint verification failed at startup")
         worker_task: asyncio.Task[None] | None = None
         if runtime.verification_expiry_worker_enabled:
             worker_task = asyncio.create_task(
@@ -273,6 +279,31 @@ def create_app(
                 latency_ms=0.0,
                 message="configured" if configured else "not configured",
             ),
+        )
+
+    @app.get(
+        "/health/ready",
+        response_model=ReadinessResponse,
+        responses={
+            503: {"model": ReadinessResponse, "description": "Service not ready"}
+        },
+    )
+    async def health_ready(request: Request, response: Response) -> ReadinessResponse:
+        inference_ready = request.app.state.inference.is_ready
+        settings = request.app.state.settings
+        storage_configured = bool(
+            settings.supabase_url
+            and settings.supabase_service_role_key.get_secret_value().strip()
+        )
+
+        is_ready = inference_ready and storage_configured
+        if not is_ready:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+        return ReadinessResponse(
+            status="ready" if is_ready else "degraded",
+            inference_ready=inference_ready,
+            storage_configured=storage_configured,
         )
 
     @app.get("/auth/me")

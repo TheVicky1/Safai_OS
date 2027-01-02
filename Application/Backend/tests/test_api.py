@@ -1,12 +1,19 @@
+from hashlib import sha256
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import anyio
 import httpx
 import pytest
-from fastapi import Request
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
+from Application.Backend.app.auth import StaticAuthGateway
 from Application.Backend.app.commands import CommandService
 from Application.Backend.app.config import Settings
+from Application.Backend.app.main import create_app
+from Application.Backend.app.media import InMemoryMediaGateway
 from Application.Backend.app.models import Actor, IncidentRecord
 from Application.Backend.app.repository import InMemoryRepository, SupabaseRepository
 
@@ -412,9 +419,7 @@ async def test_notifications_actor_isolation_and_read_transition(
         f"/notifications/{driver_note.id}/read", headers=auth("citizen")
     )
     assert cross.status_code == 404
-    assert not any(
-        a.action == "notification.read" for a in repository.list_audits()
-    )
+    assert not any(a.action == "notification.read" for a in repository.list_audits())
 
     # Citizen marks their own notification as read
     marked = await client.post(
@@ -661,3 +666,192 @@ async def test_incident_duplicates_rbac_and_candidates(
         f"/incidents/{uuid4()}/duplicates", headers=auth("admin")
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("inference_ready", "secret_key", "url", "expected_status", "expected_body"),
+    [
+        (
+            True,
+            "key",
+            "url",
+            200,
+            {
+                "status": "ready",
+                "inference_ready": True,
+                "storage_configured": True,
+            },
+        ),
+        (
+            True,
+            "",
+            "url",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": True,
+                "storage_configured": False,
+            },
+        ),
+        (
+            True,
+            "   ",
+            "url",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": True,
+                "storage_configured": False,
+            },
+        ),
+        (
+            True,
+            "key",
+            "",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": True,
+                "storage_configured": False,
+            },
+        ),
+        (
+            True,
+            "",
+            "",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": True,
+                "storage_configured": False,
+            },
+        ),
+        (
+            False,
+            "key",
+            "url",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": False,
+                "storage_configured": True,
+            },
+        ),
+        (
+            False,
+            "",
+            "url",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": False,
+                "storage_configured": False,
+            },
+        ),
+        (
+            False,
+            "key",
+            "",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": False,
+                "storage_configured": False,
+            },
+        ),
+        (
+            False,
+            "",
+            "",
+            503,
+            {
+                "status": "degraded",
+                "inference_ready": False,
+                "storage_configured": False,
+            },
+        ),
+    ],
+)
+@pytest.mark.anyio
+async def test_health_ready_returns_expected_response(
+    client: httpx.AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    inference_ready: bool,
+    secret_key: str,
+    url: str,
+    expected_status: int,
+    expected_body: dict[str, str | bool],
+) -> None:
+    settings = app.state.settings
+    inference = app.state.inference
+
+    monkeypatch.setattr(inference, "loaded", inference_ready)
+    monkeypatch.setattr(settings, "supabase_service_role_key", SecretStr(secret_key))
+    monkeypatch.setattr(settings, "supabase_url", url)
+
+    response = await client.get("/health/ready")
+    assert response.status_code == expected_status
+    assert response.json() == expected_body
+
+
+@pytest.mark.parametrize(
+    ("checkpoint_contents", "expected_status", "expected_state"),
+    [
+        (b"expected checkpoint", 200, "ready"),
+        (None, 503, "degraded"),
+        (b"invalid checkpoint", 503, "degraded"),
+    ],
+    ids=["verified", "missing", "checksum-mismatch"],
+)
+def test_health_ready_checks_checkpoint_at_startup(
+    tmp_path: Path,
+    repository: InMemoryRepository,
+    actors: dict[str, Actor],
+    checkpoint_contents: bytes | None,
+    expected_status: int,
+    expected_state: str,
+) -> None:
+    checkpoint = tmp_path / "checkpoint.pt"
+    if checkpoint_contents is not None:
+        checkpoint.write_bytes(checkpoint_contents)
+    app = create_app(
+        settings=Settings(
+            e002_weights_path=checkpoint,
+            e002_expected_sha256=sha256(b"expected checkpoint").hexdigest(),
+            supabase_url="https://storage.example",
+            supabase_service_role_key=SecretStr("test-key"),
+        ),
+        repository=repository,
+        auth_gateway=StaticAuthGateway(actors),
+        media_gateway=InMemoryMediaGateway(),
+    )
+
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+        response = client.get("/health/ready")
+
+    assert response.status_code == expected_status
+    assert response.json() == {
+        "status": expected_state,
+        "inference_ready": expected_status == 200,
+        "storage_configured": True,
+    }
+
+
+def test_unexpected_checkpoint_error_aborts_startup(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail_verification() -> None:
+        raise RuntimeError("Unexpected adapter error")
+
+    monkeypatch.setattr(app.state.inference, "verify_checkpoint", fail_verification)
+    with pytest.raises(RuntimeError, match="Unexpected adapter error"), TestClient(app):
+        pass
+
+
+def test_health_ready_documents_degraded_response(app: FastAPI) -> None:
+    responses = app.openapi()["paths"]["/health/ready"]["get"]["responses"]
+    assert responses["503"]["content"]["application/json"]["schema"] == (
+        responses["200"]["content"]["application/json"]["schema"]
+    )

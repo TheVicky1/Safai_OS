@@ -23,3 +23,11 @@ class HealthResponse(BaseModel):
     timestamp: datetime
     model_loaded: bool = True
     database: ComponentStatus
+
+
+class ReadinessResponse(BaseModel):
+    """Represent readiness based on inference and storage configuration."""
+
+    status: Literal["ready", "degraded"]
+    inference_ready: bool = False
+    storage_configured: bool = False
