@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from uuid import UUID
 
+from fastapi import FastAPI
 import httpx
 import pytest
 
@@ -25,6 +26,11 @@ IDS = {
 
 class FakeInference:
     loaded = True
+
+    @property
+    def is_ready(self) -> bool:
+        return self.loaded
+    
 
     def verify_checkpoint(self) -> None:
         return None
@@ -59,18 +65,23 @@ def actors() -> dict[str, Actor]:
         ),
     }
 
-
 @pytest.fixture
-async def client(
-    repository: InMemoryRepository, actors: dict[str, Actor]
-) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(
+def app(
+    repository: InMemoryRepository,
+    actors: dict[str, Actor],
+) -> FastAPI:
+    return create_app(
         settings=Settings(reward_amount=10),
         repository=repository,
         auth_gateway=StaticAuthGateway(actors),
         inference_adapter=FakeInference(),
         media_gateway=InMemoryMediaGateway(),
     )
+
+@pytest.fixture
+async def client(
+    app: FastAPI
+) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url="http://testserver"

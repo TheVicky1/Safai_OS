@@ -3,7 +3,9 @@ from uuid import UUID, uuid4
 import anyio
 import httpx
 import pytest
-from fastapi import Request
+
+from fastapi import FastAPI, Request
+from pydantic import SecretStr
 
 from Application.Backend.app.commands import CommandService
 from Application.Backend.app.config import Settings
@@ -661,3 +663,71 @@ async def test_incident_duplicates_rbac_and_candidates(
         f"/incidents/{uuid4()}/duplicates", headers=auth("admin")
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("inference_ready", "secret_key", "url", "expected_status", "expected_body"),
+    [
+        (True, "key", "url", 200, {
+            "status": "ready",
+            "inference_ready": True,
+            "storage_configured": True,
+        }),
+        (True, "", "url", 503, {
+            "status": "degraded",
+            "inference_ready": True,
+            "storage_configured": False,
+        }),
+        (True, "key", "", 503, {
+            "status": "degraded",
+            "inference_ready": True,
+            "storage_configured": False,
+        }),
+        (True, "", "", 503, {
+            "status": "degraded",
+            "inference_ready": True,
+            "storage_configured": False,
+        }),
+        (False, "key", "url", 503, {
+            "status": "degraded",
+            "inference_ready": False,
+            "storage_configured": True,
+        }),
+        (False, "", "url", 503, {
+            "status": "degraded",
+            "inference_ready": False,
+            "storage_configured": False,
+        }),
+        (False, "key", "", 503, {
+            "status": "degraded",
+            "inference_ready": False,
+            "storage_configured": False,
+        }),
+        (False, "", "", 503, {
+            "status": "degraded",
+            "inference_ready": False,
+            "storage_configured": False,
+        }),
+    ],
+)
+@pytest.mark.anyio
+async def test_health_ready_returns_expected_response(
+    client: httpx.AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    inference_ready,
+    secret_key,
+    url,
+    expected_status,
+    expected_body
+):
+    settings = app.state.settings
+    inference = app.state.inference
+
+    monkeypatch.setattr(inference, "loaded", inference_ready)
+    monkeypatch.setattr(settings, "supabase_service_role_key", SecretStr(secret_key))
+    monkeypatch.setattr(settings, "supabase_url", url)
+    
+    response = await client.get("/health/ready")
+    assert response.status_code == expected_status
+    assert response.json() == expected_body
