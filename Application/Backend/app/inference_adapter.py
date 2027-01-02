@@ -26,6 +26,10 @@ class Detector(Protocol):
     def predict(self, image: np.ndarray) -> list[object]: ...
 
 
+class CheckpointVerificationError(RuntimeError):
+    """The configured E002 checkpoint is missing or fails integrity verification."""
+
+
 class E002InferenceAdapter:
     """Loads exactly one E002 model per process and serializes GPU inference."""
 
@@ -49,12 +53,15 @@ class E002InferenceAdapter:
         return self._hash_verified
 
     def verify_checkpoint(self) -> None:
+        self._hash_verified = False
         path = self._settings.e002_weights_path
         if not path.is_file():
-            raise RuntimeError("E002 checkpoint is unavailable")
+            raise CheckpointVerificationError("E002 checkpoint is unavailable")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest.lower() != self._settings.e002_expected_sha256.lower():
-            raise RuntimeError("E002 checkpoint integrity verification failed")
+            raise CheckpointVerificationError(
+                "E002 checkpoint integrity verification failed"
+            )
         self._hash_verified = True
 
     def _load_detector(self) -> Detector:

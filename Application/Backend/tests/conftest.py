@@ -12,7 +12,6 @@ from Application.Backend.app.media import InMemoryMediaGateway
 from Application.Backend.app.models import Actor, DetectionResponse
 from Application.Backend.app.repository import InMemoryRepository
 
-
 IDS = {
     "citizen": UUID("00000000-0000-0000-0000-000000000001"),
     "citizen_b": UUID("00000000-0000-0000-0000-000000000002"),
@@ -30,7 +29,6 @@ class FakeInference:
     @property
     def is_ready(self) -> bool:
         return self.loaded
-    
 
     def verify_checkpoint(self) -> None:
         return None
@@ -65,6 +63,7 @@ def actors() -> dict[str, Actor]:
         ),
     }
 
+
 @pytest.fixture
 def app(
     repository: InMemoryRepository,
@@ -78,10 +77,9 @@ def app(
         media_gateway=InMemoryMediaGateway(),
     )
 
+
 @pytest.fixture
-async def client(
-    app: FastAPI
-) -> AsyncIterator[httpx.AsyncClient]:
+async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url="http://testserver"
